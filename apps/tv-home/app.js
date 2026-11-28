@@ -1949,7 +1949,9 @@ function hintHTML(s) {
 var INFO = {
   pictures: { title: { en: 'Pictures', de: 'Bilder' }, lines: [
     { en: '{hold} folder: pictures, rename, delete', de: '{hold} Ordner: Bilder, umbenennen, löschen' },
-    { en: '{hold} picture: ★ favourite, crop, folders', de: '{hold} Bild: ★ Favorit, Ausschnitt, Ordner' },
+    { en: '{hold} picture: ★ favourite, made by, crop, folders', de: '{hold} Bild: ★ Favorit, von wem, Ausschnitt, Ordner' },
+    { en: 'Gallery card (home screen): {ok} on a folder shows it fullscreen', de: 'Galerie-Karte (Startbildschirm): {ok} auf einem Ordner zeigt ihn bildschirmfüllend' },
+    { en: 'From Phone: open while its screen is (also through the screensaver); {back} there ends it', de: 'Vom Handy: offen, solange der Bildschirm offen ist (auch über den Bildschirmschoner); {back} dort beendet es' },
     { en: 'One crop per picture, used everywhere', de: 'Ein Ausschnitt pro Bild, gilt überall' },
     { en: '{up} in a folder: sort by name, uploaded, date taken; filter Duplicates', de: '{up} in einem Ordner: sortieren nach Name, hochgeladen, Aufnahmedatum; Filter Duplikate' },
     { en: '{hold} picture or folder: View in Gallery', de: '{hold} Bild oder Ordner: In Galerie ansehen' },
@@ -1965,6 +1967,7 @@ var INFO = {
   settings: { title: { en: 'Home screen', de: 'Startbildschirm' }, lines: [
     { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
     { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
+    { en: 'Organize, {ok} on an app: Logo (sharp or the app\'s own icon)', de: 'Organisieren, {ok} auf einer App: Logo (scharf oder das eigene Symbol der App)' },
     { en: '{back} first row', de: '{back} erste Reihe' }
   ] }
 };
