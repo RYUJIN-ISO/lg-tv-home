@@ -93,6 +93,7 @@ function exec(command, cb) {
 }
 
 function launch(app) {
+  if (app.key === GALLERY_KEY) { closeAll(); openPictures(GALLERY); return; }
   if (claim('launch', app)) return;
   luna('luna://com.webos.applicationManager/launch', { id: app.id, params: app.params }, function (res) {
     if (res.returnValue === false) {
@@ -260,9 +261,9 @@ var STRINGS = {
     libHint: '{ok} open · {hold} options', wpUseHint: '{ok} wallpaper · {hold} ★, crop, folders',
     usbHint: '{ok} crop and add',
     fromPhone: 'From Phone …', phoneStarting: 'Getting ready …', phoneFailed: 'The phone connection could not start.',
-    phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …',
+    phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …', phoneClosed: 'Closed after 30 minutes without the phone. Open From Phone again for a new code.',
     crop: 'Crop', cropSet: 'Set', inFolders: 'In folders', noFolders: 'No folders yet',
-    allPictures: 'All pictures', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
+    allPictures: 'All pictures', gallery: 'Gallery', galleryPickHint: '{ok} view · {hold} options', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
     deleteFolder: 'Delete Folder', deleteFolderQ: 'Delete folder?', deleteFolderSub: 'The pictures stay.',
     wholePicture: 'Reset', upscaled: 'Upscaled {0}%',
     framePickHint: '{ok} in / out · {hold} crop',
@@ -309,9 +310,9 @@ var STRINGS = {
     libHint: '{ok} öffnen · {hold} Optionen', wpUseHint: '{ok} Hintergrund · {hold} ★, Ausschnitt, Ordner',
     usbHint: '{ok} zuschneiden und hinzufügen',
     fromPhone: 'Vom Handy …', phoneStarting: 'Wird vorbereitet …', phoneFailed: 'Die Verbindung zum Handy konnte nicht starten.',
-    phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …',
+    phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …', phoneClosed: 'Nach 30 Minuten ohne Handy geschlossen. Vom Handy neu öffnen für einen neuen Code.',
     crop: 'Ausschnitt', cropSet: 'Gesetzt', inFolders: 'In Ordnern', noFolders: 'Noch keine Ordner',
-    allPictures: 'Alle Bilder', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
+    allPictures: 'Alle Bilder', gallery: 'Galerie', galleryPickHint: '{ok} ansehen · {hold} Optionen', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
     deleteFolder: 'Ordner löschen', deleteFolderQ: 'Ordner löschen?', deleteFolderSub: 'Die Bilder bleiben.',
     wholePicture: 'Zurücksetzen', upscaled: 'Hochskaliert {0} %',
     framePickHint: '{ok} rein / raus · {hold} Ausschnitt',
@@ -410,6 +411,10 @@ function buildApps() {
     apps[a.key] = a;
     appOrder.push(a.key);
   });
+  // The Gallery card: the picture library, OK on a folder shows it fullscreen.
+  apps[GALLERY_KEY] = { type: 'app', key: GALLERY_KEY, id: APP_ID, params: {}, lp: true, removable: false, virtual: true,
+                        title: t('gallery'), icon: GALLERY_ICON, tile: '', color: '#3a3a3c' };
+  appOrder.push(GALLERY_KEY);
 }
 
 // Settings per app (Organize, OK on an app, Logo): the sharp logo cut from
@@ -2504,6 +2509,21 @@ function pickerView(el, grid) {
 // wallpaper (a USB import becomes the wallpaper), albumOn(entry) (✓ on a
 // folder), picOn(name) (✓ on a picture), pick(folder, entry, grid) (OK on a
 // picture).
+// Gallery (its card on the home screen): the same library; OK on a folder
+// opens its pictures in the gallery, OK on a picture opens the gallery there.
+var GALLERY_KEY = 'nyx.gallery';
+var GALLERY_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="136" height="136" viewBox="0 0 24 24" fill="#fff"><path d="M22 16V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2zm-11-4 2.03 2.71L16 11l4 5H8l3-4zM2 6v14a2 2 0 0 0 2 2h14v-2H4V6H2z"/></svg>');
+var GALLERY = {
+  title: function () { return t('gallery'); },
+  hint: 'galleryPickHint',
+  albumOn: function () { return false; },
+  openAlbum: function (fo) {
+    var pics = sortPics(folderPics(fo));
+    if (pics.length) openGallery(pics.map(function (w) { return w.name; }), pics[0].name);
+  },
+  pick: function (fo, e, grid) { openGallery(grid.entries.map(function (x) { return x.key; }), e.key); }
+};
+
 var WALLPAPER = {
   title: function () { return t('wallpaper'); },
   hint: 'wpUseHint', none: true, wallpaper: true,
@@ -2543,7 +2563,7 @@ function openPictures(mode) {
       tile.classList.toggle('picked', on);
     },
     onActivate: function (e) {
-      if (e.type === 'album') { openPictureFolder(pictureFolder(e.key), mode); return; }
+      if (e.type === 'album') { if (mode.openAlbum) mode.openAlbum(pictureFolder(e.key)); else openPictureFolder(pictureFolder(e.key), mode); return; }
       if (e.key === '__new') { newPictureFolder(); return; }
       if (e.key === '__usb') { chooseUsbPicture(mode); return; }
       if (e.key === '__phone') { choosePhonePicture(mode); return; }
@@ -2721,10 +2741,10 @@ function openPictureFolder(fo, mode) {
 // View in Gallery (not offered from inside the gallery itself).
 function pictureOptions(w, opts) {
   menu({ title: picTitle(w), rows: function () {
-    var rows = [];
+    // Favourite first: the option used most.
+    var rows = [{ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } }];
     if (opts && opts.gallery) rows.push({ label: t('viewGallery'), chevron: true, action: function () { pop(); openGallery(opts.gallery(), w.name); } });
-    rows.push({ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } },
-              { label: t('crop'), value: cropOf(w.name) ? t('cropSet') : '', chevron: true, action: function () { pop(); editCrop(w); } },
+    rows.push({ label: t('crop'), value: cropOf(w.name) ? t('cropSet') : '', chevron: true, action: function () { pop(); editCrop(w); } },
               { info: true, label: t('inFolders') });
     pictureFolders().forEach(function (fo) {
       rows.push({ label: fo.name, check: fo.items.indexOf(w.name) >= 0, action: function () {
@@ -3136,7 +3156,7 @@ function chooseUsbPicture(mode) {
 // out) and sends the rest straight into the library, uncropped. Here the
 // pictures added in this session show up (checked every 2 s) like in All
 // Pictures: OK uses one, hold OK has its options (crop, folders …). The
-// server stops by itself after 15 minutes without a request.
+// server runs while this screen is open and stops when it closes.
 var PHONE_PY = 'python3 ' + APP_DIR + 'phone.py';
 
 function choosePhonePicture(mode) {
@@ -3199,7 +3219,21 @@ function choosePhonePicture(mode) {
       x.send();
     }
     var timer = setInterval(poll, 2000);
-    view.onClose = function () { clearInterval(timer); };
+    // The phone page stays reachable while this screen is open (a touch every
+    // 20 s, see phone.py) and closes with it.
+    // After 30 minutes without the phone it closes anyway: then the screen says so.
+    function keepAlive() {
+      exec('touch /tmp/atvhome-phone.alive; [ -f /tmp/atvhome-phone.json ] && echo up', function (r) {
+        if (stack.indexOf(view) < 0 || /up/.test(r.stdoutString || '')) return;
+        clearInterval(alive);
+        el.classList.add('closed');
+        el.querySelector('.phoneEmpty').textContent = t('phoneClosed');
+        el.classList.add('waiting');
+      });
+    }
+    var alive = setInterval(keepAlive, 20000);
+    keepAlive();
+    view.onClose = function () { clearInterval(timer); clearInterval(alive); exec(PHONE_PY + ' stop'); };
     view.refresh = function () { shown = ''; show(); };
     el.classList.add('waiting');
     push(view);

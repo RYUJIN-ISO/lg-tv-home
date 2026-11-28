@@ -152,13 +152,17 @@ same picture library: the same folders, the same crops, the same screens.
 
   <img src="images/sort-menu.jpg" alt="Sort and filter menu" width="350"> <img src="images/duplicates.jpg" alt="Duplicates only" width="350">
 
-- **Hold OK on a picture**: **View in Gallery**, **Favourite** (☆/★), **Crop**, which **folders** it is in, and
+- **Hold OK on a picture**: **Favourite** (☆/★), **View in Gallery**, **Crop**, which **folders** it is in, and
   **Delete Picture** (asks first, with **Cancel** selected, so a quick OK
   after the hold can't delete; removes it from the TV and all folders; not
   offered for the pictures that come with the app).
 
   <img src="images/picture-options.jpg" alt="Hold OK on a picture" width="720">
 
+- **Gallery card** on the home screen (moves, goes into folders and off the
+  home screen like any app): the picture library, where OK on a folder (All
+  pictures, Favourites, yours) shows it in the gallery straight away and OK on
+  a picture opens the gallery there.
 - **View in Gallery**: the picture fullscreen with the pictures of the grid
   you came from (same order) as a row of previews at the bottom. **Left** /
   **Right** go through them, **Down** slides the row out of sight and **Up**
@@ -203,8 +207,11 @@ same picture library: the same folders, the same crops, the same screens.
   them. They go straight into All Pictures, uncropped (crop them later, hold
   OK on a picture), and show up next to the code. The phone sends them
   already turned upright and scaled to about 18 megapixels, as JPEG: anything the phone can show (JPG, PNG, HEIC, WebP …) works; RAW files (DNG, CR2, NEF …) don't, save them as JPEG first. The phone's
-  page only opens with the code's random address, and the TV stops listening
-  15 minutes after the last request. Refused when less than 150 MB would be left on the TV.
+  page only opens with the code's random address, and only for the first phone
+  that opens it (anyone scanning the code after that is refused). The TV listens
+  only while the From Phone screen (the QR code) is open: leaving it closes the
+  connection, and so do 30 minutes without the phone (the screen then says so)
+  or the TV turning off (within 90 s). Refused when less than 150 MB would be left on the TV.
 
   <img src="images/from-phone.jpg" alt="From Phone (QR code and address blurred here)" width="720">
 

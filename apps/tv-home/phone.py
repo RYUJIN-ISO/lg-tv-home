@@ -12,7 +12,12 @@
 # They go straight into the library (library.py), uncropped; the page
 # also shows the pictures already on the TV, so nothing is sent twice.
 # Only the random token in the address lets a phone in; the server stops by
-# itself after IDLE seconds without a request and after at most LIFE seconds.
+# itself once NYX's From Phone screen is gone: the screen touches ALIVE every
+# 20 s while it is open and stops the server when it closes; without a touch
+# for GONE seconds (TV off, NYX closed) the server stops itself, and after
+# QUIET seconds without any request from the phone even while it is open.
+# The first phone that opens the address gets a session cookie; from then on
+# only that phone gets in (someone else scanning the QR code is refused).
 import hmac, json, os, re, secrets, signal, socket, struct, subprocess, sys, time
 
 APP = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +41,9 @@ def put_json(side, name, value):
 
 STATE = "/tmp/atvhome-phone.json"
 PORTS = range(8765, 8776)
-IDLE, LIFE = 15 * 60, 60 * 60
+ALIVE = "/tmp/atvhome-phone.alive"
+GONE = 90
+QUIET = 30 * 60   # open but no phone activity this long (the QR code left on screen): closed anyway
 MAX_FILES, MAX_BYTES = 100, 40 * 1024 * 1024   # per session, per picture
 
 
@@ -149,13 +156,19 @@ TEXT = {
            "new": "New", "ontv": "On the TV", "same": "Same name on the TV", "send": "Add {0} to the TV", "none": "Nothing to add", "out": "Left out",
            "ready": "Ready", "sending": "Sending …", "sent": "Added", "failed": "Failed", "full": "The TV is full", "many": "Enough for one go: open From Phone on the TV again",
            "format": "This phone can't open this format (RAW?). Save it as JPEG first.",
-           "leftout": "{0} left out (already on the TV)", "anyway": "Add anyway"},
+           "leftout": "{0} left out (already on the TV)", "anyway": "Add anyway",
+           "taken": "This address is already in use by another phone. Open From Phone on the TV again for a new code."},
     "de": {"title": "Bilder an NYX", "pick": "Bilder wählen", "sub": "Sie kommen direkt in Alle Bilder am Fernseher. Sieht eins wie ein Bild am Fernseher aus, steht jenes daneben und das neue wird weggelassen; antippen, um es trotzdem hinzuzufügen.",
            "new": "Neu", "ontv": "Am Fernseher", "same": "Gleicher Name am Fernseher", "send": "{0} zum Fernseher hinzufügen", "none": "Nichts hinzuzufügen", "out": "Weggelassen",
            "ready": "Bereit", "sending": "Wird gesendet …", "sent": "Hinzugefügt", "failed": "Fehlgeschlagen", "full": "Der Fernseher ist voll", "many": "Genug für einmal: Vom Handy am Fernseher neu öffnen",
            "format": "Dieses Format kann das Handy nicht öffnen (RAW?). Erst als JPEG speichern.",
-           "leftout": "{0} weggelassen (schon am Fernseher)", "anyway": "Trotzdem hinzufügen"},
+           "leftout": "{0} weggelassen (schon am Fernseher)", "anyway": "Trotzdem hinzufügen",
+           "taken": "Diese Adresse nutzt schon ein anderes Handy. Vom Handy am Fernseher neu öffnen für einen neuen Code."},
 }
+
+TAKEN_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#0d0d0f;color:#fff;font:17px system-ui,sans-serif;padding:40px 24px}</style></head>
+<body><h2>NYX</h2><p>%(taken)s</p></body></html>"""
 
 PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>%(title)s</title>
@@ -378,17 +391,19 @@ loadTv();
 </script></body></html>"""
 
 
-def serve(lang):
+def serve(lang, token=None):
     # (only the server needs these: start, list and stop stay quick)
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     os.makedirs(STAGE, exist_ok=True)
     os.makedirs(LIB, exist_ok=True)
     lock = threading.Lock()
-    token = secrets.token_urlsafe(8)
+    # (a given token: the address of a phone page that is still open, see start)
+    token = token if token and re.match(r"^[A-Za-z0-9_-]{8,30}$", token) else secrets.token_urlsafe(8)
     text = TEXT.get(lang, TEXT["en"])
     page = (PAGE % dict(text, lang=lang, json=json.dumps(text))).encode()
     last = [time.time()]
+    owner = [None]     # the session key of the phone that opened the page first
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -399,11 +414,26 @@ def serve(lang):
             if not parts or not hmac.compare_digest(parts[0].encode(), token.encode()):
                 self.reply(404, b"")
                 return None
+            # Bound to the first phone: it gets the session cookie with the page.
+            m = re.search(r"(?:^|;\s*)nyx=([A-Za-z0-9_-]+)", self.headers.get("Cookie") or "")
+            mine = bool(m and owner[0] and hmac.compare_digest(m.group(1).encode(), owner[0].encode()))
+            if not mine:
+                with lock:
+                    taken = bool(owner[0]) or parts[1:] != []
+                    if not taken:
+                        owner[0] = self.cookie = secrets.token_urlsafe(18)
+                if taken:
+                    self.reply(403, (TAKEN_PAGE % text).encode(), "text/html; charset=utf-8")
+                    return None
             last[0] = time.time()
             return parts[1:]
 
+        cookie = None
+
         def reply(self, code, body, ctype="text/plain; charset=utf-8"):
             self.send_response(code)
+            if self.cookie:
+                self.send_header("Set-Cookie", "nyx=%s; Path=/; HttpOnly; SameSite=Strict" % self.cookie)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -530,7 +560,14 @@ def serve(lang):
     born = time.time()
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
     try:
-        while time.time() - last[0] < IDLE and time.time() - born < LIFE:
+        with open(ALIVE, "a"):          # a fresh start: an old heartbeat must not end it at once
+            os.utime(ALIVE, None)
+        def screen_open():
+            try:
+                return time.time() - os.path.getmtime(ALIVE) < GONE
+            except OSError:
+                return time.time() - born < GONE   # (the screen touches it right after start)
+        while screen_open() and time.time() - last[0] < QUIET:
             srv.handle_request()
     finally:
         try:
@@ -539,7 +576,7 @@ def serve(lang):
             pass
 
 
-def start(lang):
+def start(lang, token=None):
     st = running()
     if not st:
         # A new session: the QR code and the list of added pictures start afresh.
@@ -553,9 +590,9 @@ def start(lang):
             os.remove(STATE)
         except OSError:
             pass
-        subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve", lang], start_new_session=True,
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve", lang] + ([token] if token else []), start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(50):
+        for _ in range(150):           # up to 15 s: the QR code takes a few seconds on a busy TV
             time.sleep(0.1)
             st = running()
             if st:
@@ -565,9 +602,11 @@ def start(lang):
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else ""
 if cmd == "start":
-    start(sys.argv[2] if len(sys.argv) > 2 else "en")
+    # start <lang> [<token>]: with the token of an earlier address, a phone page
+    # that is still open (with pictures picked) works again.
+    start(sys.argv[2] if len(sys.argv) > 2 else "en", sys.argv[3] if len(sys.argv) > 3 else None)
 elif cmd == "serve":
-    serve(sys.argv[2] if len(sys.argv) > 2 else "en")
+    serve(sys.argv[2] if len(sys.argv) > 2 else "en", sys.argv[3] if len(sys.argv) > 3 else None)
 elif cmd == "list":
     print(json.dumps(added()))
 elif cmd == "stop":
