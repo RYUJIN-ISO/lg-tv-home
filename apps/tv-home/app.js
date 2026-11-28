@@ -1673,6 +1673,9 @@ function menu(spec) {
         return '<div class="pv">' + (r.preview ? sideRows(r.preview(), -1) : '') + '</div>';
       }).join('');
       showPreview();
+      side.classList.remove('cold');
+      clearTimeout(view.coldTimer);
+      view.coldTimer = setTimeout(function () { side.classList.add('cold'); }, 700);
       return;
     }
     var list = parent.spec.rows().filter(function (r) { return !r.info; });

@@ -336,8 +336,12 @@
   .page .rows { padding-top: 0; }
   .page.root .rowsclip, .page.child .pside { flex: 0 0 520px; order: 0; }
   .page.root .pside, .page.child .rowsclip { flex: 1 1 0; order: 1; max-width: 1200px; }
-  .page.root .pside .pv { opacity: .01; }   /* not 0: the TV doesn't draw a fully transparent layer, so each
-                                              preview was drawn (~200 ms) when first shown */
+  /* The hidden previews: drawn once at 0.3% (under one brightness step, not
+     visible; at 0 the TV skips drawing them and each stalled ~200 ms when
+     first shown), then fully transparent (.cold, ~0.7 s after opening): even
+     1% showed as faint ghost text on the OLED. */
+  .page.root .pside .pv { opacity: .003; }
+  .page.root .pside.cold .pv { opacity: 0; }
   .page.root .pside .pv.on { opacity: .55; }
   .page.root.single .rowsclip { flex: 1 1 0; max-width: 1260px; }
   .page.root.single .pside { display: none; }
