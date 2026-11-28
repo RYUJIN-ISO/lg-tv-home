@@ -1,7 +1,6 @@
 # NYX for LG TVs
 
-A calmer, faster home screen for rooted LG webOS TVs, in the style of the
-Apple TV, plus switches for LG's tracking and bloat. Pick only the parts you
+A calmer, faster home screen for rooted LG webOS TVs, plus switches for LG's tracking and bloat. Pick only the parts you
 want; everything can be undone.
 
 ![NYX with Glass cards](docs/screenshot-glass.jpg)
