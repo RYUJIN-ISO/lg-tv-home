@@ -329,14 +329,15 @@
   .panel.page h1 { font-size: 34px; font-weight: 600; margin: 0 4px 44px; color: #fff; }
   .panel.page h1 .crumb { color: rgba(255,255,255,.45); font-weight: 400; }
   .panel.page .sub { margin: -26px 4px 34px; max-width: 1200px; }
-  .pcols { flex: 1; min-height: 0; display: flex; gap: 56px; }
+  .pcols { flex: 1; min-height: 0; display: flex; gap: 64px; }   /* > 2 x 30 px: the columns' boxes must not overlap (layers) */
   /* Both columns are the same boxes on every level (rows list or the side,
      whichever is where), so going deeper moves and resizes nothing. */
   .page .rowsclip, .page .pside { margin: -24px -30px 0; padding: 30px 30px 0; box-sizing: border-box; }
   .page .rows { padding-top: 0; }
   .page.root .rowsclip, .page.child .pside { flex: 0 0 520px; order: 0; }
   .page.root .pside, .page.child .rowsclip { flex: 1 1 0; order: 1; max-width: 1200px; }
-  .page.root .pside .pv { opacity: 0; }
+  .page.root .pside .pv { opacity: .01; }   /* not 0: the TV doesn't draw a fully transparent layer, so each
+                                              preview was drawn (~200 ms) when first shown */
   .page.root .pside .pv.on { opacity: .55; }
   .page.root.single .rowsclip { flex: 1 1 0; max-width: 1260px; }
   .page.root.single .pside { display: none; }
