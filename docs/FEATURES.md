@@ -32,6 +32,19 @@ splash screens by itself: [Sharp logos](LOGOS.md).
 
 ## Settings
 
+Settings is a full page in two columns: its rows on the left, and on the
+right what the selected row holds. **OK** or **Right** opens it; then the list
+you came from stays on the left (the way back, its row lit), the menu fills
+the right, and **Left** or **Back** goes back. The title shows the way there
+(Settings › Features › Picture Frame). The design follows
+[Luma](https://github.com/SebboGit)'s settings by Sebastian (slim pills with a
+hairline edge, a light pill for the selection); our own touches are the ring
+in the focus bar's colour around the selection and the matching glow in the
+corner, the wallpaper showing through the dark glass, the small line icons
+and the key hints at the bottom. Menus over the picture grids and the home
+screen (picture options, sort, confirmations) are panels and sheets in the
+same style.
+
 | Row | What it holds |
 |---|---|
 | **Language** | English or German |

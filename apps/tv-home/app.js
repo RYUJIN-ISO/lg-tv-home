@@ -220,7 +220,7 @@ function claim(name) {
 // English is the default; German is selectable in the settings.
 var STRINGS = {
   en: {
-    settings: 'Settings', settingsTitle: 'Home Screen', language: 'Language',
+    settings: 'Settings', settingsTitle: 'Settings', pageKeys: '{arrows} move · {ok} open · {back} close', pageKeysChild: '{arrows} move · {ok} select · {back} back', language: 'Language',
     wallpaper: 'Wallpaper',
     none: 'None',
     newFolder: 'New Folder',
@@ -269,7 +269,7 @@ var STRINGS = {
     favourites: 'Favourites', favourite: 'Favourite', cutQ: 'Crop permanently?', cutSub: 'Everything outside the frame is deleted from the TV. This can\'t be undone.', cutYes: 'Crop Permanently', cutting: 'Cropping the picture …', turning: 'Turning the picture …', deletePicture: 'Delete Picture', deletePictureQ: 'Delete picture?', deletePictureSub: 'It is removed from the TV and from all folders. This can\'t be undone.', deleteYes: 'Delete', deleteFailed: 'Could not delete the picture.'
   },
   de: {
-    settings: 'Einstellungen', settingsTitle: 'Startbildschirm', language: 'Sprache',
+    settings: 'Einstellungen', settingsTitle: 'Einstellungen', pageKeys: '{arrows} bewegen · {ok} öffnen · {back} schließen', pageKeysChild: '{arrows} bewegen · {ok} auswählen · {back} zurück', language: 'Sprache',
     wallpaper: 'Hintergrundbild',
     none: 'Keines',
     newFolder: 'Neuer Ordner',
@@ -751,6 +751,22 @@ var ICONS = {
   usb: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07A1.98 1.98 0 0 0 9 9.2 2 2 0 1 0 6 11v2a2 2 0 0 0 2 2h3v3.05a2.5 2.5 0 1 0 2 0V15h3a2 2 0 0 0 2-2v-2h1V7h-4z"/></svg>',
   apps: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>',
+};
+// Small line icons on the rows of the Settings pages (row.icon).
+function ri(d) { return '<svg class="ri" viewBox="0 0 24 24" fill="currentColor"><path d="' + d + '"/></svg>'; }
+var RI = {
+  language: ri('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z'),
+  look: ri('M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'),
+  features: ri('M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z'),
+  wallpaper: ri('M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'),
+  rotate: ri('M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
+  timer: ri('M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z'),
+  cards: ri('M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z'),
+  spacing: ri('M4 5h16v2H4zm0 6h16v2H4zm0 6h16v2H4z'),
+  selected: ri('M6 3h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v9h12V5zM5 19h14v2H5z'),
+  colour: ri('M12 3.1 6.3 8.8a8 8 0 1 0 11.4 0zM12 19a5 5 0 0 1-5-5h10a5 5 0 0 1-5 5z'),
+  brightness: ri('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0z'),
+  clock: ri('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z')
 };
 var GEAR = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
 
@@ -1286,65 +1302,65 @@ function barCfg() {
 // end (lookRows); their own settings live under Settings > Features.
 var CARD_STYLES = ['glass', 'color'];
 function openLook() {
-  var SEL = ['bar', 'name', 'none'];
-  menu({
-    title: function () { return t('look'); },
-    rows: function () {
+  menu({ title: function () { return t('look'); }, rows: lookRows });
+}
+
+// (also the preview of Look on the Settings page)
+function lookRows() {
+      var SEL = ['bar', 'name', 'none'];
       var c = cfg(), b = barCfg();
       var sel = c.names ? 'name' : b.on ? 'bar' : 'none';
       function setBar(key, value) { c.bar = barCfg(); c.bar[key] = value; saveConfig(); applyGrid(); refreshTop(); }
       var rows = [
-        { label: t('wallpaper'), value: wallpaperLabel(), chevron: true, action: function () { openPictures(WALLPAPER); } },
+        { label: t('wallpaper'), value: wallpaperLabel(), chevron: true, icon: RI.wallpaper, action: function () { openPictures(WALLPAPER); } },
         stepRow(t('rotateWp'), c.rotate ? t('on') : t('off'), function () {
           c.rotate = !c.rotate; c.rotatedAt = Date.now(); saveConfig(); refreshTop();
-        })
+        }, RI.rotate)
       ].concat(c.rotate ? [
         stepRow(t('rotateEvery'), t('minutes', rotateMin()), function (d) {
           var i = ROTATE_MINS.indexOf(rotateMin()) + d;
           if (i < 0 || i >= ROTATE_MINS.length) return;
           c.rotateMin = ROTATE_MINS[i]; saveConfig(); refreshTop();
-        })
+        }, RI.timer)
       ] : [], [
         stepRow(t('cards'), t(c.cards === 'color' ? 'cardsColor' : 'cardsGlass'), function (d) {
           var i = CARD_STYLES.indexOf(c.cards === 'color' ? 'color' : 'glass') + d;
           if (i < 0 || i >= CARD_STYLES.length) return;
           c.cards = CARD_STYLES[i]; saveConfig(); refreshMain(); refreshTop();
-        }),
+        }, RI.cards),
         stepRow(t('rowSpacing'), t('gap' + c.rowGap.charAt(0).toUpperCase() + c.rowGap.slice(1)), function (d) {
           var i = ROW_GAP_ORDER.indexOf(c.rowGap) + d;
           if (i < 0 || i >= ROW_GAP_ORDER.length) return;
           c.rowGap = ROW_GAP_ORDER[i]; saveConfig(); refreshMain(); refreshTop();
-        }),
+        }, RI.spacing),
         stepRow(t('selectedApp'), t({ bar: 'selBar', name: 'selName', none: 'selNone' }[sel]), function (d) {
           var i = SEL.indexOf(sel) + d;
           if (i < 0 || i >= SEL.length) return;
           c.names = SEL[i] === 'name';
           c.bar = barCfg(); c.bar.on = SEL[i] === 'bar';
           saveConfig(); refreshMain(); refreshTop();
-        })
+        }, RI.selected)
       ]);
       if (sel === 'bar') rows.push(
         stepRow(t('barColor'), t('col_' + b.color), function (d) {
           var i = BAR_ORDER.indexOf(b.color) + d;
           if (i >= 0 && i < BAR_ORDER.length) setBar('color', BAR_ORDER[i]);
-        }),
+        }, RI.colour),
         stepRow(t('barBri'), b.bri + '%', function (d) {
           var v = Math.max(20, Math.min(100, b.bri + d * 10));
           if (v !== b.bri) setBar('bri', v);
-        }));
+        }, RI.brightness));
       rows.push(
         stepRow(t('showClock'), c.clock ? t('on') : t('off'), function () {
           c.clock = !c.clock; saveConfig(); refreshTop();
           document.getElementById('clock').classList.toggle('off', !c.clock);
-        }));
+        }, RI.clock));
       return rows.concat(hook('lookRows'));
-    }
-  });
 }
 
 // Settings rows changed with Left/Right between small arrows.
-function stepRow(label, value, adjust) {
-  return { label: label, value: '‹ ' + value + ' ›', adjust: adjust };
+function stepRow(label, value, adjust, icon) {
+  return { label: label, value: '‹ ' + value + ' ›', adjust: adjust, icon: icon };
 }
 
 function rotateMin() { var m = +cfg().rotateMin; return ROTATE_MINS.indexOf(m) >= 0 ? m : 15; }
@@ -1547,12 +1563,47 @@ function openFolder(id) {
 // spec: { title, sub, sheet, info (INFO id for the small "i"), onFocus, onClose,
 //         rows: function () -> [{label, value, chevron, check, danger, info, off, action}] }
 // off: greyed out and skipped (a feature's settings while it is switched off).
+// Settings and what opens from it are pages (spec.page, and every menu
+// opened from a page): fullscreen, two columns. Settings itself: its rows on
+// the left, on the right what the focused one holds (row.preview()). Deeper:
+// the menu it came from on the left (the way back, its row lit), its own rows
+// on the right. Other menus (over the picture grids, the home screen) stay
+// panels, sheets stay centred.
 function menu(spec) {
-  var el = layer();
+  var below = stack[stack.length - 1];
+  var parent = !spec.sheet && below && below.page ? below : null;
+  var page = !spec.sheet && (spec.page || !!parent);
+  var el = layer(page ? 'pageLayer' : '');
   var panel = document.createElement('div');
-  panel.className = 'panel' + (spec.sheet ? ' sheet' : '');
+  panel.className = 'panel' + (spec.sheet ? ' sheet' : '') + (page ? ' page ' + (parent ? 'child' : 'root') : '');
+  if (page) paintBar(el);
   el.appendChild(panel);
-  var view = { el: el, focus: 0, rows: [] };
+  var view = { el: el, focus: 0, rows: [], page: page, spec: spec, parent: parent };
+
+  function titleOf(v) { return typeof v.spec.title === 'function' ? v.spec.title() : v.spec.title; }
+  // The title; on a page the way there too (Settings › Look).
+  function paintTitle() {
+    var h = panel.querySelector('h1');
+    if (!page) { h.textContent = titleOf(view); return; }
+    var crumbs = [], v = parent;
+    while (v) { crumbs.unshift(titleOf(v)); v = v.parent; }
+    h.innerHTML = crumbs.map(function (c) { return '<span class="crumb">' + esc(c) + ' ›</span> '; }).join('') + esc(titleOf(view));
+  }
+  // The other column: the menu before (its focused row lit) or a preview.
+  function paintSide() {
+    var side = page && panel.querySelector('.pside');
+    if (!side) return;
+    var list, sel = -1;
+    if (parent) { list = parent.spec.rows().filter(function (r) { return !r.info; }); sel = list.map(function (r) { return r.label; }).indexOf((parent.rows[parent.focus] || {}).label); }
+    else { var r = view.rows[view.focus]; list = r && r.preview ? r.preview() : []; }
+    panel.classList.toggle('single', !parent && !view.rows.some(function (x) { return x.preview; }));
+    side.innerHTML = list.map(function (r, i) {
+      return '<div class="prow' + (i === sel ? ' sel' : '') + (r.info ? ' info' : '') + (r.off ? ' off' : '') + '">' +
+        (r.icon || '') + '<span>' + (r.info ? hintHTML(r.label) : esc(labelText(r))) + '</span>' +
+        (r.value !== undefined ? '<span class="val">' + esc(r.value) + '</span>' : '') +
+        (r.chevron ? '<span class="chev">›</span>' : '') + '</div>';
+    }).join('');
+  }
 
   // A row's shape: what decides its element and listeners. When every row
   // keeps its shape (a Left/Right step), only the texts change in place;
@@ -1570,7 +1621,8 @@ function menu(spec) {
     var els = panel.querySelectorAll('.row');
     if (els.length && els.length === view.rows.length &&
         view.rows.every(function (r, i) { return shape(r) === shape(old[i]); })) {
-      panel.querySelector('h1').textContent = typeof spec.title === 'function' ? spec.title() : spec.title;
+      paintTitle();
+      paintSide();
       view.rows.forEach(function (r, i) {
         var lab = els[i].firstChild, v = els[i].querySelector('.val');
         if (r.info) { var h = hintHTML(r.label); if (lab.innerHTML !== h) lab.innerHTML = h; }
@@ -1579,8 +1631,12 @@ function menu(spec) {
       });
       return;
     }
-    panel.innerHTML = '<h1></h1>' + (spec.sub ? '<div class="sub"></div>' : '') + '<div class="rowsclip"><div class="rows"></div></div>';
-    panel.querySelector('h1').textContent = typeof spec.title === 'function' ? spec.title() : spec.title;
+    var clip = '<div class="rowsclip"><div class="rows"></div></div>';
+    panel.innerHTML = '<h1></h1>' + (spec.sub ? '<div class="sub"></div>' : '') +
+      (page ? '<div class="pcols">' + clip + '<div class="pside"></div></div><div class="pkeys"></div>' +
+              (cfg().clock ? '<div class="pclock">' + document.getElementById('clock').textContent + '</div>' : '') : clip);
+    paintTitle();
+    if (page) panel.querySelector('.pkeys').innerHTML = hintHTML(t(parent ? 'pageKeysChild' : 'pageKeys'));
     if (spec.sub) panel.querySelector('.sub').textContent = spec.sub;
     if (spec.info) {
       view.ibtn = document.createElement('div');
@@ -1597,6 +1653,7 @@ function menu(spec) {
       var lab = document.createElement('span');
       if (r.info) lab.innerHTML = hintHTML(r.label);
       else lab.textContent = labelText(r);
+      if (r.icon) row.insertAdjacentHTML('beforeend', r.icon);
       row.appendChild(lab);
       if (r.value !== undefined || r.chevron) {
         var v = document.createElement('span');
@@ -1611,6 +1668,7 @@ function menu(spec) {
       }
       list.appendChild(row);
     });
+    if (parent) paintSide();
     var f = view.focus;
     if (!view.rows[f] || view.rows[f].info || view.rows[f].off) f = selectable(Math.min(f, view.rows.length - 1), -1);
     if (f < 0) f = selectable(0, 1);
@@ -1642,6 +1700,7 @@ function menu(spec) {
     view.focus = i;
     if (rows[i]) rows[i].classList.add('focus');
     if (spec.onFocus) spec.onFocus(view.rows[i]);
+    if (page && !parent) paintSide();
     // Keep the focused row visible in long lists.
     // Keep the focused row centred in the clipped list area.
     var list = panel.querySelector('.rows');
@@ -2125,12 +2184,14 @@ function openSettings() {
   hook('settingsOpen');
   menu({
     title: function () { return t('settingsTitle'); },
-    info: 'settings',
+    info: 'settings', page: true,
     rows: function () {
       return [
-        { label: t('language'), value: LANG_NAMES[lang()], chevron: true, action: chooseLanguage },
-        { label: t('look'), chevron: true, action: openLook }
-      ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, action: openFeatures }] : [],
+        { label: t('language'), value: LANG_NAMES[lang()], chevron: true, icon: RI.language, action: chooseLanguage,
+          preview: function () { return Object.keys(LANG_NAMES).map(function (l) { return { label: LANG_NAMES[l], check: lang() === l }; }); } },
+        { label: t('look'), chevron: true, icon: RI.look, action: openLook, preview: lookRows }
+      ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, icon: RI.features, action: openFeatures,
+        preview: function () { return featureModules().map(function (m) { return { label: local(m.title), value: moduleOn(m) ? t('on') : t('off') }; }); } }] : [],
         hook('settingsRows'), [
         { info: true, label: t('tip') },
         { info: true, label: 'LG-Nyx ' + VERSION }
@@ -3454,9 +3515,9 @@ function bench() {
 
 function tick() {
   if (!document.hidden) rotateWallpaper();
-  var d = new Date();
-  document.getElementById('clock').textContent =
-    ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  var d = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  document.getElementById('clock').textContent = hm;
+  [].forEach.call(document.querySelectorAll('.pclock'), function (c) { c.textContent = hm; });   // (on the Settings pages)
 }
 
 mainGrid = new Grid({

@@ -167,6 +167,7 @@
     letter-spacing: .5px; text-shadow: 0 2px 8px rgba(0,0,0,.6); z-index: 5;
   }
   #clock.off { display: none; }
+  body:has(> .pageLayer) #clock { visibility: hidden; }   /* the Settings pages show their own (.pclock) */
   #msg {
     position: fixed; left: 0; right: 0; top: 780px; text-align: center;
     font-size: 30px; color: rgba(255,255,255,.8); display: none;
@@ -273,9 +274,11 @@
   .picker.remove .tile .badge { background: #ff453a; }
   .picker.remove .tile.picked .card { opacity: .5; }
 
+  /* Menus: slim pills with a hairline edge, the focused one a light pill
+     ringed in the focus bar's colour (after Luma's settings, by Sebastian). */
   .panel {
     position: absolute; top: 90px; bottom: 90px; right: 90px; width: 860px;
-    background: #1e1e22; border-radius: 30px; padding: 46px 40px;
+    background: rgba(24,27,33,.94); border: 1px solid rgba(255,255,255,.08); border-radius: 30px; padding: 46px 40px;
     box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden;
   }
   .panel.sheet { top: 50%; bottom: auto; right: auto; left: 50%; width: 720px; transform: translate(-50%, -50%); }
@@ -286,15 +289,47 @@
   .panel.sheet { display: block; }
   .rowsclip { position: relative; flex: 1; min-height: 0; overflow: hidden; margin: 0 -12px; padding: 0 12px; }
   .rows { position: relative; transition: transform 300ms cubic-bezier(.2,.8,.2,1); padding-top: 6px; }
-  .row {
-    display: flex; align-items: center; height: 78px; padding: 0 26px; margin-bottom: 8px;
-    border-radius: 16px; font-size: 30px; transition: transform 150ms, background 150ms;
+  .row, .prow {
+    display: flex; align-items: center; height: 68px; padding: 0 28px; margin-bottom: 14px;
+    border-radius: 34px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.025);
+    font-size: 27px; transition: transform 150ms, background 150ms, box-shadow 150ms;
   }
-  .row .val { margin-left: auto; color: rgba(255,255,255,.55); font-size: 26px; padding-left: 20px; white-space: nowrap; }
-  .row .chev { margin-left: 18px; color: rgba(255,255,255,.4); }
-  .row.info { color: rgba(255,255,255,.85); font-size: 24px; height: auto; padding: 10px 26px; line-height: 1.4; }
-  .row.focus { background: #fff; color: #111; transform: scale(1.02); }
+  .row > span:first-of-type, .prow > span:first-of-type { flex: 1; min-width: 0; }   /* the label: value and › at the right edge */
+  .row .val, .prow .val { margin-left: auto; color: rgba(255,255,255,.55); font-size: 24px; padding-left: 20px; white-space: nowrap; }
+  .row .chev, .prow .chev { margin-left: 18px; color: rgba(255,255,255,.4); }
+  .row .ri, .prow .ri { width: 30px; height: 30px; margin-right: 18px; flex: none; opacity: .75; }
+  .row.info, .prow.info { color: rgba(255,255,255,.7); font-size: 23px; height: auto; padding: 8px 28px; line-height: 1.4;
+    border-color: transparent; background: none; }
+  .row.focus { background: #dfe2e7; color: #111; border-color: #dfe2e7; transform: scale(1.02);
+    box-shadow: 0 0 0 4px rgba(10,10,12,.9), 0 0 0 7px var(--bar, #fff), 0 10px 30px rgba(0,0,0,.4); }
   .row.focus .val, .row.focus .chev { color: rgba(0,0,0,.55); }
+  .row.focus .ri { opacity: 1; }
+
+  /* Settings pages: fullscreen, dark blue-grey glass over the wallpaper with a
+     glow in the focus bar's colour; two columns (see menu() in app.js). */
+  .pageLayer { background:
+    radial-gradient(1100px 520px at 78% -8%, color-mix(in srgb, var(--bar, #fff) 16%, transparent), transparent 70%),
+    linear-gradient(160deg, rgba(30,40,54,.93), rgba(16,19,25,.96) 55%, rgba(12,13,17,.97)); }
+  .panel.page { inset: 0; width: auto; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 120px 160px 70px; }
+  .panel.page h1 { font-size: 34px; font-weight: 600; margin: 0 4px 44px; color: #fff; }
+  .panel.page h1 .crumb { color: rgba(255,255,255,.45); font-weight: 400; }
+  .panel.page .sub { margin: -26px 4px 34px; max-width: 1200px; }
+  .pcols { flex: 1; min-height: 0; display: flex; gap: 56px; }
+  .panel.page .rowsclip { margin: 0; padding: 10px 12px; }
+  .page.root .rowsclip { flex: 0 0 460px; order: 0; }
+  .page.root .pside { flex: 1; order: 1; opacity: .55; }
+  .page.root.single .rowsclip { flex: 1; max-width: 1200px; }
+  .page.root.single .pside { display: none; }
+  .page.child .pside { flex: 0 0 460px; order: 0; }
+  .page.child .rowsclip { flex: 1; order: 1; max-width: 1140px; }
+  .pside { padding: 16px 12px; overflow: hidden; }
+  .prow.sel { background: rgba(223,226,231,.92); color: #111; border-color: transparent; }
+  .prow.sel .val, .prow.sel .chev { color: rgba(0,0,0,.5); }
+  .prow.off { opacity: .35; }
+  .pkeys { font-size: 22px; color: rgba(255,255,255,.5); margin: 18px 4px 0; }
+  .panel.page .ibtn { top: 112px; right: 160px; }
+  .pclock { position: absolute; top: 40px; right: 64px; font-size: 26px; font-weight: 600; padding: 8px 22px;
+    border-radius: 26px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); }
   .row.danger { color: #ff6b6b; }
   .row.off { opacity: .35; }     /* a switched-off feature's settings */
   .row.focus.danger { color: #c00; }
