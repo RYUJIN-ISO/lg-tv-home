@@ -6,7 +6,7 @@ want; everything can be undone.
 
 ![NYX with Glass cards](docs/screenshot-glass.jpg)
 
-<sub>With a wallpaper of your own. Out of the box it looks like [this](docs/screenshot.jpg).</sub>
+<sub>Out of the box, with the default wallpaper. Your own pictures come from your phone or a USB stick.</sub>
 
 ### LG's own home screen, for comparison
 

@@ -10,6 +10,8 @@ scene in Home Assistant (by default `scene.movie`), the next press another one
 | Switch | Settings, **Features**, **Home Assistant lights** |
 | On the TV | `ha.py` in NYX's app folder; address and token in `/var/lib/webosbrew/atvhome/ha.json` (root only) |
 
+<img src="../images/home-assistant.jpg" alt="Settings, Features, Home Assistant lights" width="720">
+
 ## Setup
 
 Needs Home Assistant in the same network and a **long-lived access token**:

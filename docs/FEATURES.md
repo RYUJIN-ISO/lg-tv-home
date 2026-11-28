@@ -1,6 +1,6 @@
 # Using NYX
 
-![NYX out of the box](screenshot.jpg)
+![NYX out of the box](screenshot-glass.jpg)
 
 Everything works with the normal LG remote (arrows, OK, Back) and with the
 Magic Remote pointer (hover, click, click and hold, scroll wheel). Lists and
@@ -52,7 +52,9 @@ same style.
 | **Features** | Every module installed on this TV (below) |
 | **App Store** | Only with the [privacy lock](modules/privacy-lock.md): opens LG's store, locks again when you leave it |
 
-<img src="images/settings.jpg" alt="Settings" width="720">
+<img src="images/settings.jpg" alt="Settings: the rows on the left, a preview of the selected one on the right" width="720">
+
+<img src="images/help.jpg" alt="Settings, Help" width="720">
 
 **Look.** Rows with arrows change with Left/Right:
 
