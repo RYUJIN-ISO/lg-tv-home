@@ -152,7 +152,7 @@ same picture library: the same folders, the same crops, the same screens.
 
   <img src="images/sort-menu.jpg" alt="Sort and filter menu" width="350"> <img src="images/duplicates.jpg" alt="Duplicates only" width="350">
 
-- **Hold OK on a picture**: **View in Gallery**, **Favourite** (☆/★), **Crop**, which **folders** it is in, and
+- **Hold OK on a picture**: **Favourite** (☆/★), **View in Gallery**, **Crop**, which **folders** it is in, and
   **Delete Picture** (asks first, with **Cancel** selected, so a quick OK
   after the hold can't delete; removes it from the TV and all folders; not
   offered for the pictures that come with the app).

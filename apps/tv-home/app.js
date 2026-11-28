@@ -2721,10 +2721,10 @@ function openPictureFolder(fo, mode) {
 // View in Gallery (not offered from inside the gallery itself).
 function pictureOptions(w, opts) {
   menu({ title: picTitle(w), rows: function () {
-    var rows = [];
+    // Favourite first: the option used most.
+    var rows = [{ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } }];
     if (opts && opts.gallery) rows.push({ label: t('viewGallery'), chevron: true, action: function () { pop(); openGallery(opts.gallery(), w.name); } });
-    rows.push({ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } },
-              { label: t('crop'), value: cropOf(w.name) ? t('cropSet') : '', chevron: true, action: function () { pop(); editCrop(w); } },
+    rows.push({ label: t('crop'), value: cropOf(w.name) ? t('cropSet') : '', chevron: true, action: function () { pop(); editCrop(w); } },
               { info: true, label: t('inFolders') });
     pictureFolders().forEach(function (fo) {
       rows.push({ label: fo.name, check: fo.items.indexOf(w.name) >= 0, action: function () {
