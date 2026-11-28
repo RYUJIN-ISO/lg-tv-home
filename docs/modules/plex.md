@@ -4,6 +4,9 @@ Continue Watching from your Plex server above the apps (and new titles
 below them, if you like). OK resumes right where you stopped, without
 waiting for Plex to start.
 
+<img src="../images/plex-rows.jpg" alt="Continue Watching above the apps while the Plex card is selected" width="720">
+
+<sub>Demo content: the titles are made up and the pictures are the author's own photos, standing in for Plex's artwork.</sub>
 
 <img src="../images/plex.jpg" alt="Plex settings" width="720">
 

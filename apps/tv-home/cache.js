@@ -231,6 +231,8 @@ function side(n) {
 var META = path.join(LIB, 'meta.json'), meta = side('meta.json'), taken = side('taken.json'), metaOut = {}, metaChanged = false;
 // Fingerprints (prints.json: phone.py, usb.py fp) for spotting duplicates.
 var prints = side('prints.json');
+// Who made a picture (usb.py by; picture options, Made by).
+var authors = side('authors.json');
 function dates(src, f) {
   var m = meta[f];
   if (!m) {
@@ -255,7 +257,7 @@ list(LIB).map(function (f) { return [LIB, f]; }).concat(list(OLD).map(function (
     var src = path.join(df[0], f), d = { added: 0, taken: 0 };
     try { d = dates(src, f); } catch (e) {}
     var w = { name: f, url: copy(src, path.join(CACHE, 'wp-' + f), true) + ver(src), thumb: thumbs[f] || '',
-              added: d.added, taken: d.taken, fp: prints[f] || '' };
+              added: d.added, taken: d.taken, fp: prints[f] || '', by: authors[f] || '' };
     var sc = screenOf(f, fs.statSync(src));
     for (var k in sc) w[k] = sc[k];
     wallpapers.push(w);

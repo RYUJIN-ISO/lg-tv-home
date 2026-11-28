@@ -44,6 +44,7 @@ PORTS = range(8765, 8776)
 ALIVE = "/tmp/atvhome-phone.alive"
 GONE = 90
 QUIET = 30 * 60   # open but no phone activity this long (the QR code left on screen): closed anyway
+GRACE = 10 * 60   # the screen gone (screensaver, frame, Home) but the phone active: kept this long after its last request
 MAX_FILES, MAX_BYTES = 100, 40 * 1024 * 1024   # per session, per picture
 
 
@@ -399,11 +400,13 @@ def serve(lang, token=None):
     os.makedirs(LIB, exist_ok=True)
     lock = threading.Lock()
     # (a given token: the address of a phone page that is still open, see start)
-    token = token if token and re.match(r"^[A-Za-z0-9_-]{8,30}$", token) else secrets.token_urlsafe(8)
+    rescued = bool(token and re.match(r"^[A-Za-z0-9_-]{8,30}$", token))
+    token = token if rescued else secrets.token_urlsafe(8)
     text = TEXT.get(lang, TEXT["en"])
     page = (PAGE % dict(text, lang=lang, json=json.dumps(text))).encode()
     last = [time.time()]
     owner = [None]     # the session key of the phone that opened the page first
+    adopt = rescued      # started with an earlier address (rescue): take over that phone's key
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -417,6 +420,9 @@ def serve(lang, token=None):
             # Bound to the first phone: it gets the session cookie with the page.
             m = re.search(r"(?:^|;\s*)nyx=([A-Za-z0-9_-]+)", self.headers.get("Cookie") or "")
             mine = bool(m and owner[0] and hmac.compare_digest(m.group(1).encode(), owner[0].encode()))
+            if not mine and adopt and m and not owner[0]:
+                owner[0] = m.group(1)       # a rescued session: its phone comes back with its own key
+                mine = True
             if not mine:
                 with lock:
                     taken = bool(owner[0]) or parts[1:] != []
@@ -567,7 +573,9 @@ def serve(lang, token=None):
                 return time.time() - os.path.getmtime(ALIVE) < GONE
             except OSError:
                 return time.time() - born < GONE   # (the screen touches it right after start)
-        while screen_open() and time.time() - last[0] < QUIET:
+        # Open while the screen is (heartbeat) or the phone is busy: the screensaver
+        # or the frame closing the screen must not cut off an upload.
+        while (screen_open() or time.time() - last[0] < GRACE) and time.time() - last[0] < QUIET:
             srv.handle_request()
     finally:
         try:
