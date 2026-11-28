@@ -15,6 +15,7 @@
 | [Plex](modules/plex.md) | Continue Watching above the apps |
 | [Philips Hue](modules/hue.md) | Light button, rooms and lights |
 | [Remote Buttons](modules/remote-buttons.md) | any app or action on the remote's buttons |
+| [Home Assistant lights](modules/home-assistant.md) | Light button: Movie, then Relaxed |
 | [AV receiver button](modules/av-receiver.md) | sound to the receiver with one press |
 | [Privacy lock](modules/privacy-lock.md) | LG's ad, tracking and ACR servers blocked; App Store switch |
 | [Tracking services](modules/tracking-services.md) | LG's tracking services stopped (the exact list) |

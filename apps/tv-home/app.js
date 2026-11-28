@@ -7,13 +7,14 @@
 // /var/lib/webosbrew/atvhome/config.json (written by config.sh), so it
 // survives reinstalls; localStorage only caches it for a fast first paint.
 //
-// Remote: arrows, OK, Back. Hold OK on a tile for its options. Up from the
-// first row reaches the top-left buttons: Settings, Organize Apps (edit mode)
-// and the ones modules add (Light, AV receiver). The Magic Remote works too: hover, click, click and hold, wheel.
+// Remote: arrows, OK, Back. Hold OK on a tile: Organize Apps (edit mode: OK
+// opens a tile's options, hold OK picks it up to move it, Back is done). Up
+// from the first row reaches the top-left buttons: Settings and the ones
+// modules add (Light, AV receiver). The Magic Remote works too: hover, click, click and hold, wheel.
 
 var APP_ID = 'com.iso.atvhome';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP_ID + '/';
-var VERSION = '0.42.0';
+var VERSION = '0.43.0';
 // The same page loaded by the Frame Overlay app (com.iso.frameoverlay, see
 // apps/frame-overlay): only the Picture Frame, in an overlay window over the
 // app on screen (music keeps playing under it). No home screen at all.
@@ -223,7 +224,7 @@ var STRINGS = {
     wallpaper: 'Wallpaper',
     none: 'None',
     newFolder: 'New Folder',
-    editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {back} done',
+    editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {hold} move · {back} done',
     removeFromHome: 'Remove from Home Screen',
     uninstall: 'Uninstall', uninstallApps: 'Uninstall Apps', uninstallSub: 'Apps that can be removed from the TV.',
     uninstallQ: 'Uninstall {0}?', uninstallNQ: 'Uninstall {0} apps?', uninstallYes: 'Uninstall',
@@ -242,7 +243,7 @@ var STRINGS = {
     col_red: 'Red', col_pink: 'Pink', col_purple: 'Purple',
     reset: 'Reset Layout', resetQ: 'Reset layout?',
     resetSub: 'Folders, order and the app selection are reset. The wallpaper stays.', resetYes: 'Reset',
-    tip: 'Organize Apps (top left): arrange, group, uninstall',
+    tip: 'Hold OK on an app: organize apps (arrange, group, uninstall)',
     move: 'Move', rename: 'Rename', open: 'Open', cancel: 'Cancel',
     toFolder: 'Add to Folder', toOtherFolder: 'Move to Another Folder', removeFromFolder: 'Remove from Folder',
     chooseApps: 'Choose Apps', checkHint: '{ok} check / uncheck',
@@ -272,7 +273,7 @@ var STRINGS = {
     wallpaper: 'Hintergrundbild',
     none: 'Keines',
     newFolder: 'Neuer Ordner',
-    editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {back} fertig',
+    editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {hold} verschieben · {back} fertig',
     removeFromHome: 'Vom Startbildschirm entfernen',
     uninstall: 'Deinstallieren', uninstallApps: 'Apps deinstallieren', uninstallSub: 'Apps, die vom Fernseher entfernt werden können.',
     uninstallQ: '{0} deinstallieren?', uninstallNQ: '{0} Apps deinstallieren?', uninstallYes: 'Deinstallieren',
@@ -291,7 +292,7 @@ var STRINGS = {
     col_red: 'Rot', col_pink: 'Pink', col_purple: 'Lila',
     reset: 'Anordnung zurücksetzen', resetQ: 'Anordnung zurücksetzen?',
     resetSub: 'Ordner, Reihenfolge und App-Auswahl werden zurückgesetzt. Das Hintergrundbild bleibt.', resetYes: 'Zurücksetzen',
-    tip: 'Apps organisieren (oben links): anordnen, gruppieren, deinstallieren',
+    tip: 'OK auf einer App halten: Apps organisieren (anordnen, gruppieren, deinstallieren)',
     move: 'Verschieben', rename: 'Umbenennen', open: 'Öffnen', cancel: 'Abbrechen',
     toFolder: 'In Ordner legen', toOtherFolder: 'In anderen Ordner legen', removeFromFolder: 'Aus Ordner nehmen',
     chooseApps: 'Apps auswählen', checkHint: '{ok} an / ab',
@@ -1213,8 +1214,7 @@ function refreshMain(keepKey) {
 // Modules add buttons: {icon, title, action, longAction, cls() -> extra classes}.
 function topButtons() {
   return [
-    { icon: GEAR, title: t('settings'), action: openSettings },
-    { icon: ICONS.apps, title: t('editHome'), action: function () { setEditMode(!editMode); } }
+    { icon: GEAR, title: t('settings'), action: openSettings }
   ].concat(hook('topButtons'));
 }
 
@@ -1224,7 +1224,7 @@ function renderTop() {
   bar.innerHTML = '';
   buttons.forEach(function (btn, i) {
     var el = document.createElement('div');
-    el.className = 'tbtn' + (i === topFocus ? ' focus' : '') + (i === 1 && editMode ? ' on' : '') +
+    el.className = 'tbtn' + (i === topFocus ? ' focus' : '') +
       (btn.cls ? ' ' + btn.cls() : '');
     el.innerHTML = btn.icon + '<div class="tlabel"></div>';
     el.querySelector('.tlabel').textContent = btn.title;
@@ -1434,7 +1434,7 @@ function onMainActivate(entry, i) {
     else if (entry.key === '__uninstall') chooseUninstall();
     else if (entry.key === '__reset') resetLayout();
   } else if (editMode) {
-    onMainLongPress(entry, i);
+    tileOptions(entry, i);
   } else if (entry.type === 'app') launch(entry);
   else if (entry.type === 'folder') openFolder(entry.key);
 }
@@ -1455,7 +1455,15 @@ function newFolderFlow() {
   });
 }
 
+// Hold OK: Organize Apps, with the focus where it was; there, hold OK picks
+// the tile up to move it (OK opens its options, see onMainActivate).
 function onMainLongPress(entry, i) {
+  if (entry.type !== 'app' && entry.type !== 'folder') return;
+  if (!editMode) setEditMode(true);
+  else mainGrid.startMove(i);
+}
+
+function tileOptions(entry, i) {
   if (entry.type === 'app') appOptions(entry, null, mainGrid, i);
   else if (entry.type === 'folder') folderOptions(entry.key, mainGrid, i);
 }
@@ -1762,8 +1770,8 @@ var INFO = {
     { en: 'The file stays whole · ✂ cuts it for good (asks first)', de: 'Die Datei bleibt ganz · ✂ schneidet sie endgültig (fragt vorher)' }
   ] },
   settings: { title: { en: 'TV Home', de: 'TV Home' }, lines: [
-    { en: '{hold} on an app: options', de: '{hold} auf einer App: Optionen' },
-    { en: '{up} from the first row: Settings, Organize Apps …', de: '{up} aus der ersten Reihe: Einstellungen, Apps organisieren …' },
+    { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
+    { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
     { en: '{back} first row', de: '{back} erste Reihe' }
   ] }
 };

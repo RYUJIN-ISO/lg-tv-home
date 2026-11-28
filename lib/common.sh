@@ -65,7 +65,7 @@ EOF
 }
 
 # TV Home's modules in the order they appear (Settings rows, top buttons).
-HOME_MODULES="remote plex hue store frame avr inputs"
+HOME_MODULES="remote plex hue ha store frame avr inputs"
 
 # stage_home <out dir> <module...>: TV Home with only these modules, ready
 # for install_app. modules/<m>/<m>.js and <m>.css are joined into modules.js

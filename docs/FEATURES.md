@@ -16,18 +16,15 @@ The features that are modules have their own pages: [Picture Frame](modules/pict
 - App cards start in the order LG had them. Your changes are saved on the
   TV (`/var/lib/webosbrew/atvhome/config.json`) and survive updates.
 - **Back** jumps to the first row. **Home** always brings you back here.
-- **Hold OK** on an app (about half a second) for quick options: move it, put
-  it in a folder, remove it from the home screen.
-
-  <img src="images/app-options.jpg" alt="Hold OK on an app: Move, Add to Folder, Remove from Home Screen" width="720">
+- **Hold OK** on an app or folder (about half a second) opens
+  [Organize Apps](#organize-apps), with the focus where it was.
 
 - **Up** from the first row reaches the buttons at the top left:
 
 | Button | What it does |
 |---|---|
 | **Settings** (gear) | Language, Look, Features (and App Store with the privacy lock) |
-| **Organize Apps** (squares) | Switches edit mode on and off (green while on) |
-| **Light** (bulb) | With [Philips Hue](modules/hue.md): cinema scene on / back. Hold OK: rooms and lights |
+| **Light** (bulb) | With [Home Assistant lights](modules/home-assistant.md): one press the Movie scene, the next Relaxed (glows while Movie is on). With [Philips Hue](modules/hue.md): cinema scene on / back; hold OK: rooms and lights |
 | **AV Receiver** (speaker) | With the [AV receiver button](modules/av-receiver.md): sound to the receiver on HDMI eARC |
 
 Logos on the cards are sharp because TV Home cuts them out of the apps'
@@ -77,9 +74,13 @@ screen's keys are in Settings' **i**.
 
 ## Organize Apps
 
-Every tile gets a dashed outline and **OK opens its options directly**:
+**Hold OK** on any app or folder. Every tile gets a dashed outline; **OK
+opens a tile's options**, **hold OK** picks it up to move it (arrows, OK drops
+it), **Back** is done:
 
 <img src="images/organize.jpg" alt="Organize Apps: edit mode" width="720">
+
+<img src="images/app-options.jpg" alt="OK on an app in Organize Apps: Move, Add to Folder, Remove from Home Screen" width="720">
 
 | On an app | On a folder |
 |---|---|

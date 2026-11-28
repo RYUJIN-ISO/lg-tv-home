@@ -1,0 +1,5 @@
+/* Home Assistant: the Light button glows while the first scene (Movie) is on. */
+.tbtn.cinema { background: rgba(255,196,92,.35); }
+.tbtn.cinema svg { fill: #ffd27a; }
+.tbtn.cinema.focus { background: #ffd27a; }
+.tbtn.cinema.focus svg { fill: #111; }
