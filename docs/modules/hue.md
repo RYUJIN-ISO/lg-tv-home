@@ -1,12 +1,12 @@
 # Philips Hue
 
 A **Light** button at the top left that switches a Hue room between a cinema
-scene and the lighting from before, plus your rooms and lights in TV Home.
+scene and the lighting from before, plus your rooms and lights in LG-Nyx.
 Paired on the TV, no computer needed.
 
 | | |
 |---|---|
-| Installer | **Philips Hue** (`LIGHT`), part of TV Home |
+| Installer | **Philips Hue** (`LIGHT`), part of LG-Nyx |
 | Switch | Settings, **Features**, **Philips Hue** |
 | On the TV | the Light app `com.iso.moviescene` (`hue.py`, `scene.sh`); settings in `/var/lib/webosbrew/hue-scene.conf` and `hue-scene.mode` |
 | Removed by | unticking it in `install.sh` (removes the Light app; the pairing stays) |
@@ -38,7 +38,7 @@ A remote button can switch the light too ([Remote Buttons](remote-buttons.md),
 
 `hue.py` (Python standard library, run as root) talks to the bridge's v1 API
 over HTTPS (self-signed certificate). `hue-scene.conf` holds `BRIDGE`, `KEY`,
-`GROUP`, `SCENE` (cinema), `RESTORE` (a scene named "TV Home before" that
+`GROUP`, `SCENE` (cinema), `RESTORE` (a scene named "LG-Nyx before" that
 stores the lighting before cinema), `BACK` (`previous` or `scene`) and
 `BACK_SCENE`. `hue-scene.mode` remembers whether cinema is on.
 

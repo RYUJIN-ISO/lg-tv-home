@@ -9,7 +9,7 @@ updating.
 |---|---|
 | Installer | **Privacy lock** (`ADBLOCK`) |
 | Switch | none: it is on while installed. Settings, **App Store** opens the store until you leave it (10 minutes at most) |
-| On the TV | the list `/var/lib/webosbrew/lg-ad-block-hosts.txt`, boot hook `init.d/60-lg-ad-block`, `/var/lib/webosbrew/store-mode.sh`; without TV Home also the small **App-Updates** app (`com.iso.appupdates`) |
+| On the TV | the list `/var/lib/webosbrew/lg-ad-block-hosts.txt`, boot hook `init.d/60-lg-ad-block`, `/var/lib/webosbrew/store-mode.sh`; without LG-Nyx also the small **App-Updates** app (`com.iso.appupdates`) |
 | Removed by | unticking it in `install.sh`: the list's lines leave `/etc/hosts` at once, the files and the hook go |
 
 ## Do you need it?
@@ -40,7 +40,7 @@ otherwise reach blocked hosts over IPv6 (AAAA records).
 
 ## The App Store switch
 
-Settings, **App Store** (and the App-Updates app on TVs without TV Home):
+Settings, **App Store** (and the App-Updates app on TVs without LG-Nyx):
 
 1. `store-mode.sh on` copies `/etc/hosts`, strips it back to the stock part
    (everything above Homebrew's marker line), and starts a watcher and a

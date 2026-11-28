@@ -4,13 +4,13 @@
 HOME_APP=com.iso.atvhome
 LIGHT_APP=com.iso.moviescene
 UPDATES_APP=com.iso.appupdates
-PLEX_LINK_APP=com.iso.plexlink    # apps/plex-link: opens Plex at a title for TV Home's Plex rows
+PLEX_LINK_APP=com.iso.plexlink    # apps/plex-link: opens Plex at a title for LG-Nyx's Plex rows
 INPUTS_APP=com.iso.inputs         # apps/inputs-overlay: the Inputs menu as an overlay window
 FRAME_OVERLAY_APP=com.iso.frameoverlay   # apps/frame-overlay: the Picture Frame over playing music
 WB=/var/lib/webosbrew
 DATA=$WB/atvhome
 # The picture library (apps/tv-home/library.py): on the app partition, outside
-# the app folders. Earlier versions: $DATA/wallpapers (TV Home moves it over).
+# the app folders. Earlier versions: $DATA/wallpapers (LG-Nyx moves it over).
 PICTURES=/media/developer/atvhome-pictures
 SCREENS=/media/developer/atvhome-screens
 
@@ -64,10 +64,10 @@ EOF
     echo "$out/${id}_${ver}_all.ipk"
 }
 
-# TV Home's modules in the order they appear (Settings rows, top buttons).
+# LG-Nyx's modules in the order they appear (Settings rows, top buttons).
 HOME_MODULES="remote plex hue ha store frame avr inputs"
 
-# stage_home <out dir> <module...>: TV Home with only these modules, ready
+# stage_home <out dir> <module...>: LG-Nyx with only these modules, ready
 # for install_app. modules/<m>/<m>.js and <m>.css are joined into modules.js
 # and modules.css (always written, empty without modules); a module's other
 # files (Python helpers, the frame's worker) go next to app.js.
@@ -90,8 +90,8 @@ stage_home() {
     done
 }
 
-# stage_frame_overlay <out dir> <staged TV Home>: the Frame Overlay app
-# (apps/frame-overlay/README.md): the staged TV Home with its own appinfo and
+# stage_frame_overlay <out dir> <staged LG-Nyx>: the Frame Overlay app
+# (apps/frame-overlay/README.md): the staged LG-Nyx with its own appinfo and
 # FRAME_ONLY set in the page. (A web app can't load files from another app's
 # folder, so the files are copied; the pictures come through a link to TV
 # Home's cache, see link_frame_overlay.)
@@ -104,7 +104,7 @@ stage_frame_overlay() {
     grep -q 'FRAME_ONLY = true' "$out/index.html" || die "building the Frame Overlay page failed"
 }
 
-# After installing the Frame Overlay: its cache/ is TV Home's (pictures, thumbs).
+# After installing the Frame Overlay: its cache/ is LG-Nyx's (pictures, thumbs).
 link_frame_overlay() {
     tv "ln -sfn $APPS_DIR/$HOME_APP/cache $APPS_DIR/$FRAME_OVERLAY_APP/cache"
 }
@@ -133,7 +133,7 @@ install_app() {
 APPS_DIR=/media/developer/apps/usr/palm/applications
 
 # What is on the TV now: prints the setup.conf keys of the modules found.
-# (AVR lives inside TV Home and the prints are just pictures: not probed.)
+# (AVR lives inside LG-Nyx and the prints are just pictures: not probed.)
 installed_modules() {
     tv "t() { [ -e \"\$2\" ] && printf '%s ' \"\$1\"; }
         t LAUNCHER $APPS_DIR/$HOME_APP; t FRAME $WB/init.d/87-frame-saver
@@ -199,7 +199,7 @@ remove_debloat() {
 remove_app_trim() {
     tv "[ -f /tmp/app-trim.pid ] && kill \$(cat /tmp/app-trim.pid); rm -f $WB/init.d/85-app-trim $WB/app-trim.sh; true"
 }
-# LG's home screen back (Home button, after power on), then TV Home goes.
+# LG's home screen back (Home button, after power on), then LG-Nyx goes.
 remove_launcher() {
     tv "rm -f /var/webos-profile/override/atvhome_profile.json"
     luna luna://com.webos.service.systemprofile/debug/rescan > /dev/null || true

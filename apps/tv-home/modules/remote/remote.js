@@ -1,4 +1,4 @@
-// Remote Buttons for TV Home (Settings > Remote Buttons): give the remote's
+// Remote Buttons for LG-Nyx (Settings > Remote Buttons): give the remote's
 // buttons (Netflix, Prime, Mic, Input, colour and number keys ...) any app or
 // action. The drawing of the remote is in this file (MARKUP); the mapper that
 // does the work on the TV is tv/remote-mapper (installed with this module).
@@ -102,7 +102,7 @@
     return key.replace(/^(Qt\.)?Key_(webOS_)?/, '');
   }
 
-  // Actions besides apps: TV Home, what other modules offer (Picture Frame,
+  // Actions besides apps: LG-Nyx, what other modules offer (Picture Frame,
   // Light), Live TV and the HDMI inputs.
   function specialActions() {
     var list = [{ id: APP_ID, title: t('tvHome') }].concat(hook('remoteActions'));
@@ -343,7 +343,7 @@
         learnSub: 'Press any button on the remote now …', learnNone: 'No button pressed. Try again.',
         learnBlocked: 'This button can\'t be changed (needed to control the TV).',
         lgDefault: 'LG default', doNothing: 'Do nothing', actions: 'Actions', appsHead: 'Apps', appPick: 'App …',
-        tvHome: 'Home screen (TV Home)', liveTv: 'Live TV', hdmi: 'HDMI {0}', button: 'Button {0}',
+        tvHome: 'Home screen (LG-Nyx)', liveTv: 'Live TV', hdmi: 'HDMI {0}', button: 'Button {0}',
         saved: 'Saved. Works right away.', resetButtons: 'Reset', resetButtonsQ: 'Reset all buttons to LG default?',
         b_mic: 'Mic', b_input: 'Input', b_list: 'List', b_more: '··· (more)',
         b_red: 'Red', b_green: 'Green', b_yellow: 'Yellow', b_blue: 'Blue',
@@ -355,7 +355,7 @@
         learnSub: 'Jetzt eine Taste auf der Fernbedienung drücken …', learnNone: 'Keine Taste gedrückt. Nochmal versuchen.',
         learnBlocked: 'Diese Taste kann nicht geändert werden (wird zur Bedienung gebraucht).',
         lgDefault: 'LG-Standard', doNothing: 'Nichts tun', actions: 'Aktionen', appsHead: 'Apps', appPick: 'App …',
-        tvHome: 'Startbildschirm (TV Home)', liveTv: 'Live-TV', hdmi: 'HDMI {0}', button: 'Taste {0}',
+        tvHome: 'Startbildschirm (LG-Nyx)', liveTv: 'Live-TV', hdmi: 'HDMI {0}', button: 'Taste {0}',
         saved: 'Gespeichert. Wirkt sofort.', resetButtons: 'Zurücksetzen', resetButtonsQ: 'Alle Tasten auf LG-Standard zurücksetzen?',
         b_mic: 'Mikrofon', b_input: 'Eingang', b_list: 'Liste', b_more: '··· (mehr)',
         b_red: 'Rot', b_green: 'Grün', b_yellow: 'Gelb', b_blue: 'Blau',

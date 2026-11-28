@@ -1,4 +1,4 @@
-# USB pictures + saving cropped wallpapers for TV Home (run as root via exec).
+# USB pictures + saving cropped wallpapers for LG-Nyx (run as root via exec).
 #   python3 usb.py list                 stage pictures from /tmp/usb/* into cache/usb/,
 #                                       print [{name, url, w, h}]
 #   python3 usb.py chunk <id> <base64>  append part of a cropped JPEG
@@ -17,7 +17,7 @@ from library import LIB, THUMBS, free_bytes, path_of, write_new   # noqa: E402
 CACHE = os.path.join(APP, "cache")
 STAGE = os.path.join(CACHE, "usb")
 # Screen-size copies of the pictures (at most 3840x2160, the TV's own
-# resolution), made by TV Home in the background (makeScreens in app.js): the
+# resolution), made by LG-Nyx in the background (makeScreens in app.js): the
 # TV's decoder refuses the full pictures in the background (img.decode), so
 # the gallery used to show a soft preview, then hitch. They live on the app
 # partition (3.7 GB free; /var is small) next to the apps, so they survive
@@ -37,7 +37,7 @@ def tmp_path(id_):
 
 
 def drop_old_parts():
-    """Parts of sends that never finished (TV Home closed half way) stay in
+    """Parts of sends that never finished (LG-Nyx closed half way) stay in
     RAM (/tmp) otherwise."""
     for p in glob.glob("/tmp/crop-*.b64") + glob.glob("/tmp/scr-*.b64"):
         try:
@@ -170,7 +170,7 @@ elif cmd == "thumbfor":
     # thumbfor <wallpaper file name> <b64>: a library picture's preview (its
     # crop), under the same name as the picture so cache.js pairs them. It
     # is linked into cache/ here too and its URL printed (as cache.js would
-    # give it), so TV Home shows it without listing everything again.
+    # give it), so LG-Nyx shows it without listing everything again.
     name = os.path.basename(sys.argv[2])
     if not path_of(name):
         sys.exit("no such picture: " + name)
@@ -185,7 +185,7 @@ elif cmd == "thumbfor":
     except OSError:
         print("ok")
 elif cmd == "fp":
-    # fp <wallpaper file name> <16 hex> [<name> <hex> …]: fingerprints (TV Home,
+    # fp <wallpaper file name> <16 hex> [<name> <hex> …]: fingerprints (LG-Nyx,
     # fingerprint() in app.js), so duplicates under another name are found.
     new = {}
     for name, fp in zip(sys.argv[2::2], sys.argv[3::2]):

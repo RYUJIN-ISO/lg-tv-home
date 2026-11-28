@@ -23,7 +23,7 @@ say "removing Plex and Hue helpers and the Inputs menu"
 remove_plex
 remove_light
 remove_inputs
-say "restoring LG's home screen and removing TV Home"
+say "restoring LG's home screen and removing LG-Nyx"
 remove_launcher
 
 read -rp "Also delete the saved layout, your pictures, Hue pairing and Plex sign-in on the TV? [y/N] " a

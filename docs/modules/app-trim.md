@@ -21,7 +21,7 @@ heavy swapping and a sluggish interface. With app trimming, the
 
 Every 3 seconds `app-trim.sh` checks the app on screen and closes all user
 apps except the current and the previous one. Never closed: system apps,
-inputs, TV Home, LG's home, Live TV, the screensaver, Homebrew Channel and
+inputs, LG-Nyx, LG's home, Live TV, the screensaver, Homebrew Channel and
 every `com.iso.*` app (so Plex stays ready). Only one copy runs at a time
 (`/tmp/app-trim.pid`). `init.d/85-app-trim` starts it 60 s after boot.
 

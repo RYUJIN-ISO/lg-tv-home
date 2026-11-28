@@ -1,7 +1,7 @@
-# TV Home modules
+# LG-Nyx modules
 
 Everything beyond the home screen itself is a module: one folder here per
-feature. `install.sh` bundles only the chosen ones into TV Home
+feature. `install.sh` bundles only the chosen ones into LG-Nyx
 (`stage_home` in `lib/common.sh`):
 
 - `<id>/<id>.js` files are joined into `modules.js`, `<id>/<id>.css` into
@@ -67,11 +67,11 @@ when they handled it):
 | `keydown(e, view)` | every key, before anything | claim (the frame takes all keys) |
 | `keep()` / `refresh(kept)` | around rebuilding the grid | its own focus survives |
 | `leave()` | focus moved to the grid or the buttons | |
-| `load()` / `loaded()` | TV Home reloads / got new data | |
+| `load()` / `loaded()` | LG-Nyx reloads / got new data | |
 | `inputs(devices)` | the TV's inputs changed (eim/getAllInputStatus, live) | |
 | `reset()` | Home pressed again | |
 | `relaunch(params)` | launched again with params | claim |
-| `visibility(shown)` | TV Home shown or hidden | |
+| `visibility(shown)` | LG-Nyx shown or hidden | |
 | `stack()` | a menu opened or closed | |
 | `pictureFolderDeleted(id)` | a picture folder was deleted | |
 | `start(params)` | once, after the first paint | |

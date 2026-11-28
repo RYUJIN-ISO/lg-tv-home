@@ -1,26 +1,26 @@
-// Plex for TV Home: a "Continue Watching" row above the apps and an optional
+// Plex for LG-Nyx: a "Continue Watching" row above the apps and an optional
 // "New in your libraries" row below them, from the Plex server of the account
 // signed in under Settings > Plex > Account. OK on a card opens Plex right at
 // that title (Continue Watching resumes it). Everything Plex lives in this
 // module (plex.js, plex.css, plex.py, devtools.py) and apps/plex-link;
-// install.sh copies the .py files next to app.js. Without it, TV Home is
+// install.sh copies the .py files next to app.js. Without it, LG-Nyx is
 // unchanged.
 // How it works: docs/HOW-IT-WORKS.md, "Plex".
 //
 // plex.py (root, through exec) keeps cache/plex/rows.json and the pictures in
 // this app's folder; the page reads the file directly for a fast first paint,
-// then has plex.py fetch fresh rows (each time TV Home appears, at most once a
+// then has plex.py fetch fresh rows (each time LG-Nyx appears, at most once a
 // minute) and swaps them in.
 // The store Plex app ignores launch params, so plex.py opens Plex as the
 // hidden developer app com.iso.plexlink (the same Plex web app) and hands it
 // the title over the TV's DevTools port. That copy is kept started but hidden
-// (plex.py preload) a few seconds after TV Home is shown, so Plex opens at
+// (plex.py preload) a few seconds after LG-Nyx is shown, so Plex opens at
 // once; Settings > Plex > Keep Plex ready turns this off. If plex.py can't
 // start, the store app opens instead.
 (function () {
   var PLEX_APP = 'cdp-30';        // the Plex app from LG's store
   var PLEX_LINK = 'com.iso.plexlink';
-  var PRELOAD_DELAY = 4000;       // let TV Home finish loading first
+  var PRELOAD_DELAY = 4000;       // let LG-Nyx finish loading first
   var CW_STEP = 448 + 32;         // card width + gap
   var RECENT_H = 500;
   var CW_SHOW = ['always', 'plex', 'up'];   // Settings > Plex > Show Continue Watching             // heading + posters + labels (#recent in plex.css)
@@ -39,7 +39,7 @@
       plexSignIn: 'Sign in to Plex', plexSignInHint: 'On your phone or computer, open plex.tv/link and enter this code.',
       plexSignInFailed: 'Plex could not be reached. Go back and try again.',
       plexSignOut: 'Sign out', plexSignOutQ: 'Sign out of Plex?',
-      plexSignOutSub: 'The Plex rows disappear until you sign in again. To also revoke this TV, remove "TV Home" from the authorized devices on plex.tv.'
+      plexSignOutSub: 'The Plex rows disappear until you sign in again. To also revoke this TV, remove "LG-Nyx" from the authorized devices on plex.tv.'
     },
     de: {
       plexTitle: 'Plex', plexContinue: 'Weiterschauen', plexMinLeft: 'noch {0} Min.', plexEpisode: 'S{0} · F{1}',
@@ -54,7 +54,7 @@
       plexSignIn: 'Bei Plex anmelden', plexSignInHint: 'Öffne auf dem Handy oder Computer plex.tv/link und gib diesen Code ein.',
       plexSignInFailed: 'Plex ist nicht erreichbar. Geh zurück und versuch es noch einmal.',
       plexSignOut: 'Abmelden', plexSignOutQ: 'Von Plex abmelden?',
-      plexSignOutSub: 'Die Plex-Reihen verschwinden, bis du dich wieder anmeldest. Um diesen TV auch zu sperren, entferne „TV Home“ aus den autorisierten Geräten auf plex.tv.'
+      plexSignOutSub: 'Die Plex-Reihen verschwinden, bis du dich wieder anmeldest. Um diesen TV auch zu sperren, entferne „LG-Nyx“ aus den autorisierten Geräten auf plex.tv.'
     }
   };
 
@@ -67,7 +67,7 @@
   var recFocus = -1;              // focused poster in "New in your libraries"
   var recLast = 0;
   var preloadTimer = null;
-  var FRESH_MS = 60000;           // ask the server again when TV Home appears after this long
+  var FRESH_MS = 60000;           // ask the server again when LG-Nyx appears after this long
   var lastAsked = 0;
   var refreshing = false;
 
@@ -146,7 +146,7 @@
     renderRecent();
   }
 
-  // TV Home appeared: the saved rows at once, then fresh ones from the server
+  // LG-Nyx appeared: the saved rows at once, then fresh ones from the server
   // (they change while Plex plays: what you watched moves to the front). At
   // most once a minute, so quick switches don't ask the server every time.
   function loadRows() {
@@ -337,7 +337,7 @@
       } },
       { label: t('plexPreload'), value: p.preload ? t('on') : t('off'), action: function () {
         setPlex('preload', !p.preload); refreshTop();
-        // Off also closes the hidden copy (TV Home is in front, so it isn't in use).
+        // Off also closes the hidden copy (LG-Nyx is in front, so it isn't in use).
         if (p.preload) exec('luna-send -n 1 luna://com.webos.applicationManager/closeByAppId \'{"id":"' + PLEX_LINK + '"}\'');
         else preload();
       } },
@@ -472,7 +472,7 @@
     id: 'plex',
     title: { en: 'Plex', de: 'Plex' },
     defaults: { plex: {} },   // its settings; empty = defaults (plexCfg)
-    // TV Home (re)loads: rows from disk and plex.py, then keep Plex ready.
+    // LG-Nyx (re)loads: rows from disk and plex.py, then keep Plex ready.
     load: function () { loadRows(); preload(); },
     // Before the app grid is rebuilt (that moves the focus to the grid) ...
     keep: function () { return { cw: cwFocus, rec: recFocus }; },
@@ -551,7 +551,7 @@
       });
       return true;
     },
-    // The row in TV Home's Settings.
+    // The row in LG-Nyx's Settings.
     about: { en: 'Continue Watching from your Plex server above the apps.', de: 'Weiterschauen von deinem Plex-Server über den Apps.' },
     settings: plexRows,
     featureOpen: function () { loadAccount(refreshTop); },

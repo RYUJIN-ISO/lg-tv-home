@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Guided Philips Hue setup for the TV Home "Light" button.
+# Guided Philips Hue setup for the LG-Nyx "Light" button.
 # Run from a computer on the same network as the Hue bridge and the TV:
 #   TV=<ssh host> tools/hue-setup.sh
 # Steps: find the bridge -> press its link button -> pick the room/zone ->
-# pick the "movie" scene -> a "TV Home before" snapshot scene is created ->
+# pick the "movie" scene -> a "LG-Nyx before" snapshot scene is created ->
 # config is written to the TV (/var/lib/webosbrew/hue-scene.conf, mode 600).
 set -e
 cd "$(dirname "$0")/.."
@@ -44,7 +44,7 @@ read -rp "Number of the room/zone the TV lights are in: " GROUP
 echo "Scenes for that room:"
 curl -sk "$API/scenes" | json "
 for k, s in sorted(d.items(), key=lambda x: x[1]['name']):
-    if s.get('group') == '$GROUP' and not s['name'].startswith('TV Home'):
+    if s.get('group') == '$GROUP' and not s['name'].startswith('LG-Nyx'):
         print('  %-18s %s' % (k, s['name']))"
 echo "(Create a scene in the Hue app first if none fits, then re-run.)"
 read -rp "ID of the scene for watching (first column): " SCENE
@@ -52,7 +52,7 @@ read -rp "ID of the scene for watching (first column): " SCENE
 
 # Snapshot scene the "before" lighting is saved into on each press.
 RESTORE=$(curl -sk -X POST "$API/scenes" \
-    -d "{\"name\":\"TV Home before\",\"type\":\"GroupScene\",\"group\":\"$GROUP\",\"recycle\":false}" |
+    -d "{\"name\":\"LG-Nyx before\",\"type\":\"GroupScene\",\"group\":\"$GROUP\",\"recycle\":false}" |
     json "print(d[0]['success']['id'])") || die "could not create the snapshot scene"
 
 conf=$(mktemp)

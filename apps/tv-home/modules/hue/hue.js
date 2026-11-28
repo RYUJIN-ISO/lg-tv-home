@@ -1,4 +1,4 @@
-// Philips Hue for TV Home: the top-left Light button (one press: the cinema
+// Philips Hue for LG-Nyx: the top-left Light button (one press: the cinema
 // scene, the next: back to the lighting before, or a chosen scene) and
 // Settings > Hue with the rooms and lights. hue.py and scene.sh live in the
 // Light app (apps/hue-light, com.iso.moviescene), installed with this module;

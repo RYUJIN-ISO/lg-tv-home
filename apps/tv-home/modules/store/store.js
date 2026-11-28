@@ -1,4 +1,4 @@
-// App Store switch for TV Home (part of the privacy lock, see install.sh):
+// App Store switch for LG-Nyx (part of the privacy lock, see install.sh):
 // the block list in /etc/hosts also locks the LG Content Store. Settings >
 // App Store opens it through tv/store-mode.sh, which re-locks on its own as
 // soon as the Store is left (after 10 minutes at the latest). Without the block on the TV the row doesn't appear.
