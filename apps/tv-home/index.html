@@ -301,8 +301,8 @@
   /* Above the rows (a layer under them made the TV re-layer every row it
      passed) and see-through, so the row shows through it. */
   .hl { position: absolute; left: 0; right: 0; top: 0; height: 68px; border-radius: 34px; pointer-events: none; z-index: 2;
-    background: rgba(255,255,255,.04); border: 2px solid var(--neon, #fff); contain: strict; backface-visibility: hidden;
-    box-shadow: 0 0 22px color-mix(in srgb, var(--neon, #fff) 55%, transparent), inset 0 0 16px color-mix(in srgb, var(--neon, #fff) 22%, transparent);
+    border: 2px solid color-mix(in srgb, var(--neon, #fff) 85%, transparent); contain: strict; backface-visibility: hidden;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--neon, #fff) 22%, transparent);   /* soft, outside only: nothing over the text */
     will-change: transform; transition: transform 200ms cubic-bezier(.2,.8,.2,1), opacity 150ms; }
   .row > span:first-of-type, .prow > span:first-of-type { flex: 1; min-width: 0; }   /* the label: value and › at the right edge */
   .row .val, .prow .val { margin-left: auto; color: rgba(255,255,255,.55); font-size: 24px; padding-left: 20px; white-space: nowrap; }
@@ -312,7 +312,7 @@
     border-color: transparent; background: none; }
   .row.info.sect, .prow.info.sect { text-transform: uppercase; letter-spacing: .14em; font-size: 18px; font-weight: 600;
     color: rgba(255,255,255,.45); padding-top: 16px; }
-  .row.focus { border-color: transparent; background: none; color: #fff; }
+  .row.focus { border-color: transparent; background: rgba(255,255,255,.06); color: #fff; }
   .row.focus .val, .row.focus .chev { color: rgba(255,255,255,.9); }
   .row.focus .ri { opacity: 1; color: var(--neon, #fff); }
 
