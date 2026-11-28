@@ -7,13 +7,14 @@
 // /var/lib/webosbrew/atvhome/config.json (written by config.sh), so it
 // survives reinstalls; localStorage only caches it for a fast first paint.
 //
-// Remote: arrows, OK, Back. Hold OK on a tile for its options. Up from the
-// first row reaches the top-left buttons: Settings, Organize Apps (edit mode)
-// and the ones modules add (Light, AV receiver). The Magic Remote works too: hover, click, click and hold, wheel.
+// Remote: arrows, OK, Back. Hold OK on a tile: Organize Apps (edit mode: OK
+// opens a tile's options, hold OK picks it up to move it, Back is done). Up
+// from the first row reaches the top-left buttons: Settings and the ones
+// modules add (Light, AV receiver). The Magic Remote works too: hover, click, click and hold, wheel.
 
 var APP_ID = 'com.iso.atvhome';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP_ID + '/';
-var VERSION = '0.40.2';
+var VERSION = '0.43.0';
 // The same page loaded by the Frame Overlay app (com.iso.frameoverlay, see
 // apps/frame-overlay): only the Picture Frame, in an overlay window over the
 // app on screen (music keeps playing under it). No home screen at all.
@@ -34,7 +35,7 @@ var BAR_ORDER = ['white', 'blue', 'green', 'yellow', 'orange', 'red', 'pink', 'p
 var ROW_H = TILE_H + ROW_GAPS.even;
 var GRID_TOP = 640;
 var LONG_PRESS_MS = 600;
-var ROTATE_MS = 15 * 60 * 1000;
+var ROTATE_MINS = [5, 15, 30, 60];   // Settings > Look > Change every (minutes)
 var CACHE_KEY = 'atvhome.state';
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 461 };
 var NEVER_SHOW = [APP_ID, 'com.webos.app.home'];
@@ -55,7 +56,8 @@ var DEFAULT_CONFIG = {
   crops: {},           // picture name -> 16:9 crop {x, y, w, r} (see library())
   pictureFolders: [],  // [{id, name, items: [picture names]}]
   favourites: [],      // picture names; the built-in Favourites folder (id 'fav')
-  rotate: false,       // Settings > Look > Rotate wallpaper: a new one every ROTATE_MS
+  rotate: false,       // Settings > Look > Rotate wallpaper: a new one every rotateMin minutes
+  rotateMin: 15,       // one of ROTATE_MINS
   rotatedAt: 0         // when the wallpaper last changed (rotation or by hand), ms
 };
 // Modules add their own defaults (addModule).
@@ -108,7 +110,7 @@ function cfg() { return state.config; }
 // While a save is pending or in flight, a reload must not adopt the (older)
 // config from disk. The local copy is written with the disk save too, not on
 // every step: serialising the whole state per Left/Right press is slow.
-var saveTimer = null, savesInFlight = 0;
+var saveTimer = null, savesInFlight = 0, saveSeq = 0;
 function saveConfig() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flushConfig, 400);
@@ -120,9 +122,22 @@ function flushConfig() {
   saveTimer = null;
   persistLocal();
   var json = JSON.stringify(state.config);
-  var b64 = btoa(unescape(encodeURIComponent(json)));
+  sendConfig(btoa(unescape(encodeURIComponent(json))), ++saveSeq, 0);
+}
+
+// config.sh answers "saved" once the file is in place. Otherwise once more a
+// moment later (unless a newer save has gone out since), then a hint: the
+// change is only in this session.
+function sendConfig(b64, seq, tries) {
   savesInFlight++;
-  exec('sh ' + APP_DIR + 'config.sh save ' + b64, function () { savesInFlight--; });
+  exec('sh ' + APP_DIR + 'config.sh save ' + b64, function (res) {
+    if (res.returnValue !== false && (res.stdoutString || '').trim() === 'saved') { savesInFlight--; return; }
+    if (!tries && seq === saveSeq) { setTimeout(function () { savesInFlight--; sendConfig(b64, seq, 1); }, 1000); return; }
+    savesInFlight--;
+    if (seq !== saveSeq) return;
+    showHint(t('configFailed'));
+    setTimeout(function () { showHint(''); }, 4000);
+  });
 }
 
 // The Magic Remote can deliver a click and an OK key for the same press;
@@ -209,14 +224,15 @@ var STRINGS = {
     wallpaper: 'Wallpaper',
     none: 'None',
     newFolder: 'New Folder',
-    editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {back} done',
+    editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {hold} move · {back} done',
     removeFromHome: 'Remove from Home Screen',
     uninstall: 'Uninstall', uninstallApps: 'Uninstall Apps', uninstallSub: 'Apps that can be removed from the TV.',
     uninstallQ: 'Uninstall {0}?', uninstallNQ: 'Uninstall {0} apps?', uninstallYes: 'Uninstall',
     uninstallWarn: 'The app and its data are removed. To reinstall it, unlock App-Updates and use the LG Content Store.',
     uninstalling: 'Uninstalling {0} …', uninstalled: '{0} was uninstalled.', uninstallFailed: 'Could not uninstall {0}.',
     noUninstall: 'No apps can be uninstalled.',
-    showClock: 'Show Clock', rotateWp: 'Rotate Wallpaper', on: 'On', off: 'Off',
+    showClock: 'Show Clock', rotateWp: 'Rotate Wallpaper', rotateEvery: 'Change every', minutes: '{0} min', on: 'On', off: 'Off',
+    configFailed: 'Could not save the settings on the TV.',
     features: 'Features', featuresSub: 'Switched off, a feature is hidden and does nothing. To remove one from the TV, run install.sh again.',
     cards: 'App cards', cardsColor: 'Colour', cardsGlass: 'Glass',
     rowSpacing: 'Row spacing',
@@ -227,7 +243,7 @@ var STRINGS = {
     col_red: 'Red', col_pink: 'Pink', col_purple: 'Purple',
     reset: 'Reset Layout', resetQ: 'Reset layout?',
     resetSub: 'Folders, order and the app selection are reset. The wallpaper stays.', resetYes: 'Reset',
-    tip: 'Organize Apps (top left): arrange, group, uninstall',
+    tip: 'Hold OK on an app: organize apps (arrange, group, uninstall)',
     move: 'Move', rename: 'Rename', open: 'Open', cancel: 'Cancel',
     toFolder: 'Add to Folder', toOtherFolder: 'Move to Another Folder', removeFromFolder: 'Remove from Folder',
     chooseApps: 'Choose Apps', checkHint: '{ok} check / uncheck',
@@ -239,13 +255,13 @@ var STRINGS = {
     loadFailed: 'Could not load apps. Press OK to retry.',
     fromUsb: 'From USB …', usbLoading: 'Looking for pictures on USB …', usbNone: 'No pictures (JPG/PNG) found on a USB stick.',
     cropHint: 'Picture {0} · best: 3840×2160 (16:9)', cropKeysFrame: '{arrows} move · {ok} save · {back} cancel',
-    cropKeysBar: '{up} crop · {back} close', save: 'Save', saving: 'Saving wallpaper …', saveFailed: 'Could not save the wallpaper.',
+    cropKeysBar: '{up} crop · {back} close', save: 'Save', saving: 'Saving wallpaper …', saveFailed: 'Could not save the wallpaper.', tvFull: 'The TV has no room for more pictures.',
     libHint: '{ok} open · {hold} options', wpUseHint: '{ok} wallpaper · {hold} ★, crop, folders',
     usbHint: '{ok} crop and add',
     fromPhone: 'From Phone …', phoneStarting: 'Getting ready …', phoneFailed: 'The phone connection could not start.',
     phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …',
     crop: 'Crop', cropSet: 'Set', inFolders: 'In folders', noFolders: 'No folders yet',
-    allPictures: 'All pictures', viewGallery: 'View in Gallery', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
+    allPictures: 'All pictures', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
     deleteFolder: 'Delete Folder', deleteFolderQ: 'Delete folder?', deleteFolderSub: 'The pictures stay.',
     wholePicture: 'Reset', upscaled: 'Upscaled {0}%',
     framePickHint: '{ok} in / out · {hold} crop',
@@ -257,14 +273,15 @@ var STRINGS = {
     wallpaper: 'Hintergrundbild',
     none: 'Keines',
     newFolder: 'Neuer Ordner',
-    editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {back} fertig',
+    editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {hold} verschieben · {back} fertig',
     removeFromHome: 'Vom Startbildschirm entfernen',
     uninstall: 'Deinstallieren', uninstallApps: 'Apps deinstallieren', uninstallSub: 'Apps, die vom Fernseher entfernt werden können.',
     uninstallQ: '{0} deinstallieren?', uninstallNQ: '{0} Apps deinstallieren?', uninstallYes: 'Deinstallieren',
     uninstallWarn: 'Die App und ihre Daten werden entfernt. Zum Neu-Installieren App-Updates entsperren und den LG Content Store nutzen.',
     uninstalling: '{0} wird deinstalliert …', uninstalled: '{0} wurde deinstalliert.', uninstallFailed: '{0} konnte nicht deinstalliert werden.',
     noUninstall: 'Keine Apps können deinstalliert werden.',
-    showClock: 'Uhr anzeigen', rotateWp: 'Hintergrund wechseln', on: 'An', off: 'Aus',
+    showClock: 'Uhr anzeigen', rotateWp: 'Hintergrund wechseln', rotateEvery: 'Wechseln alle', minutes: '{0} Min.', on: 'An', off: 'Aus',
+    configFailed: 'Die Einstellungen konnten am Fernseher nicht gespeichert werden.',
     features: 'Funktionen', featuresSub: 'Ausgeschaltet ist eine Funktion versteckt und tut nichts. Um eine vom Fernseher zu entfernen, install.sh nochmal ausführen.',
     cards: 'App-Karten', cardsColor: 'Farbe', cardsGlass: 'Glas',
     rowSpacing: 'Reihenabstand',
@@ -275,7 +292,7 @@ var STRINGS = {
     col_red: 'Rot', col_pink: 'Pink', col_purple: 'Lila',
     reset: 'Anordnung zurücksetzen', resetQ: 'Anordnung zurücksetzen?',
     resetSub: 'Ordner, Reihenfolge und App-Auswahl werden zurückgesetzt. Das Hintergrundbild bleibt.', resetYes: 'Zurücksetzen',
-    tip: 'Apps organisieren (oben links): anordnen, gruppieren, deinstallieren',
+    tip: 'OK auf einer App halten: Apps organisieren (anordnen, gruppieren, deinstallieren)',
     move: 'Verschieben', rename: 'Umbenennen', open: 'Öffnen', cancel: 'Abbrechen',
     toFolder: 'In Ordner legen', toOtherFolder: 'In anderen Ordner legen', removeFromFolder: 'Aus Ordner nehmen',
     chooseApps: 'Apps auswählen', checkHint: '{ok} an / ab',
@@ -287,13 +304,13 @@ var STRINGS = {
     loadFailed: 'Apps konnten nicht geladen werden. OK drücken zum Wiederholen.',
     fromUsb: 'Von USB …', usbLoading: 'Suche Bilder auf USB …', usbNone: 'Keine Bilder (JPG/PNG) auf einem USB-Stick gefunden.',
     cropHint: 'Bild {0} · ideal: 3840×2160 (16:9)', cropKeysFrame: '{arrows} verschieben · {ok} speichern · {back} abbrechen',
-    cropKeysBar: '{up} zuschneiden · {back} schließen', save: 'Speichern', saving: 'Hintergrund wird gespeichert …', saveFailed: 'Hintergrund konnte nicht gespeichert werden.',
+    cropKeysBar: '{up} zuschneiden · {back} schließen', save: 'Speichern', saving: 'Hintergrund wird gespeichert …', saveFailed: 'Hintergrund konnte nicht gespeichert werden.', tvFull: 'Am Fernseher ist kein Platz für weitere Bilder.',
     libHint: '{ok} öffnen · {hold} Optionen', wpUseHint: '{ok} Hintergrund · {hold} ★, Ausschnitt, Ordner',
     usbHint: '{ok} zuschneiden und hinzufügen',
     fromPhone: 'Vom Handy …', phoneStarting: 'Wird vorbereitet …', phoneFailed: 'Die Verbindung zum Handy konnte nicht starten.',
     phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …',
     crop: 'Ausschnitt', cropSet: 'Gesetzt', inFolders: 'In Ordnern', noFolders: 'Noch keine Ordner',
-    allPictures: 'Alle Bilder', viewGallery: 'In Galerie ansehen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
+    allPictures: 'Alle Bilder', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
     deleteFolder: 'Ordner löschen', deleteFolderQ: 'Ordner löschen?', deleteFolderSub: 'Die Bilder bleiben.',
     wholePicture: 'Zurücksetzen', upscaled: 'Hochskaliert {0} %',
     framePickHint: '{ok} rein / raus · {hold} Ausschnitt',
@@ -839,6 +856,7 @@ function nextLogo() {
   img.onload = function () {
     var r = null;
     try { r = splashLogo(img); } catch (e) {}
+    img.onload = img.onerror = null;   // (src = '' fires onerror: done() would run twice)
     img.src = '';
     if (!r) { exec(AUTOTILE + 'none ' + base + ' ' + name + '.none', done); return; }
     // Raw pixels go to the TV, which writes the PNG: the TV browser's own PNG
@@ -859,6 +877,68 @@ function nextLogo() {
   };
   img.onerror = done;
   img.src = a.splash;
+}
+
+// ---------------------------------------------------------------- screen copies
+
+// The TV's decoder refuses the full pictures in the background (img.decode():
+// 71 of 72 on the TV), so the gallery showed the soft preview, then hitched
+// while the whole 4000 px picture was drawn. Each picture gets a copy at the
+// screen's own size (fits 3840x2160), made once here while TV Home sits
+// still, like the logos: one picture at a time, sent in parts (sh appends
+// them: no Python per part) and saved by usb.py screen on the app partition.
+// cache.js hands it over as `screen`; pictures without one have `scrSig`.
+var SCR_W = 3840, SCR_H = 2160, screenBusy = false, screenTried = {}, screenTimer = null;
+
+function makeScreens() {
+  clearTimeout(screenTimer);         // (every load() calls this: one waiting timer only)
+  screenTimer = null;
+  if (screenBusy || FRAME_ONLY) return;
+  var w = state.wallpapers.filter(function (x) { return x.scrSig && !x.bundled && screenTried[x.name] !== x.scrSig; })[0];
+  if (!w) return;
+  // Not while someone is moving around, a menu / the frame is open or logos are cut.
+  if (!revealed || document.hidden || stack.length || logoBusy || Date.now() - lastKeyAt < 5000) {
+    screenTimer = setTimeout(makeScreens, 5000); return;
+  }
+  screenBusy = true;
+  screenTried[w.name] = w.scrSig;
+  var name = "'" + w.name.replace(/'/g, "'\\''") + "'", img = new Image();
+  function done(url) {
+    screenBusy = false;
+    if (url && /^cache\//.test(url)) state.wallpapers.forEach(function (x) { if (x.name === w.name) { x.screen = url; delete x.scrSig; } });
+    screenTimer = setTimeout(makeScreens, 1500);
+  }
+  img.onerror = function () { img.onload = img.onerror = null; done(); };
+  img.onload = function () {
+    img.onload = img.onerror = null;
+    var W = img.naturalWidth, H = img.naturalHeight, k = Math.min(SCR_W / W, SCR_H / H);
+    if (k > 0.97) { img.src = ''; exec(USB_PY + ' screen-none ' + name + ' ' + w.scrSig, function () { done(); }); return; }
+    var c = document.createElement('canvas');
+    c.width = Math.round(W * k); c.height = Math.round(H * k);
+    var g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    img.src = '';
+    c.toBlob(function (b) {
+      var cw = c.width, ch = c.height;
+      c.width = c.height = 0;
+      if (!b) { done(); return; }
+      var r = new FileReader();
+      r.onload = function () {
+        var b64 = String(r.result).split(',')[1] || '', id = 's' + Date.now(), CH = 100000, parts = [];
+        for (var i = 0; i < b64.length; i += CH) parts.push(b64.slice(i, i + CH));
+        (function send(i) {
+          if (i < parts.length) { exec("printf %s '" + parts[i] + "' >> /tmp/scr-" + id + '.b64', function () { send(i + 1); }); return; }
+          exec(USB_PY + ' screen ' + id + ' ' + name + ' ' + w.scrSig + ' ' + cw + ' ' + ch, function (res) {
+            done((res.stdoutString || '').trim());
+          });
+        })(0);
+      };
+      r.onerror = function () { done(); };
+      r.readAsDataURL(b);
+    }, 'image/jpeg', 0.9);
+  };
+  img.src = w.url;
 }
 
 // The logo in an app's splash screen, cut out with a transparent background
@@ -960,12 +1040,17 @@ function splashLogo(img) {
 // ---------------------------------------------------------------- grid
 
 // A focusable tile grid. opts: container, onActivate(entry, i),
-// onLongPress(entry, i), onRow(row), onMove(entries) (move mode finished).
+// onLongPress(entry, i), onRow(row), onMove(entries) (move mode finished),
+// sig(entry) (optional): a string for everything a tile shows (decorate
+// included); when every entry's is the same as before, set() keeps the
+// tiles. Re-rendering 72 picture cards costs ~180 ms on the TV, and every
+// menu closing over a grid refreshes it.
 function Grid(opts) {
   this.o = opts;
   this.entries = [];
   this.focus = 0;
   this.moving = -1;
+  this.shown = null;     // the sigs of the tiles on screen
 }
 
 Grid.prototype.set = function (entries, keepKey) {
@@ -974,9 +1059,17 @@ Grid.prototype.set = function (entries, keepKey) {
   var idx = -1;
   for (var i = 0; i < entries.length; i++) if (entries[i].key === prevKey) idx = i;
   this.focus = idx >= 0 ? idx : Math.min(this.focus, entries.length - 1);
+  var sig = this.o.sig ? entries.map(this.o.sig).join('\n') : null;
+  if (sig !== null && sig === this.shown && this.tiles().length === entries.length) {
+    this.setFocus(Math.max(0, this.focus), true);
+    return;
+  }
+  this.shown = sig;
   this.render();
 };
 
+// The tiles find their index when used, so swap() can move two of them
+// without building the others again.
 Grid.prototype.render = function () {
   var self = this;
   var c = this.o.container;
@@ -984,8 +1077,9 @@ Grid.prototype.render = function () {
   this.entries.forEach(function (e, i) {
     var tile = renderTile(e);
     if (self.o.decorate) self.o.decorate(tile, e, i);
-    tile.addEventListener('mouseenter', function () { if (self.moving < 0) self.setFocus(i); });
-    pressable(tile, function () { self.activate(i); }, function () { self.longPress(i); });
+    function at() { return [].indexOf.call(c.children, tile); }
+    tile.addEventListener('mouseenter', function () { if (self.moving < 0) self.setFocus(at()); });
+    pressable(tile, function () { self.activate(at()); }, function () { self.longPress(at()); });
     c.appendChild(tile);
   });
   this.setFocus(Math.max(0, this.focus), true);
@@ -1051,12 +1145,19 @@ Grid.prototype.startMove = function (i) {
 };
 
 Grid.prototype.swap = function (a, b) {
-  var e = this.entries;
+  var e = this.entries, c = this.o.container, tiles = this.tiles();
   var tmp = e[a]; e[a] = e[b]; e[b] = tmp;
+  // The two tiles change places in the page; the rest stay as they are.
+  var ta = tiles[a], tb = tiles[b], mark = document.createComment('');
+  c.replaceChild(mark, ta);
+  c.replaceChild(ta, tb);
+  c.replaceChild(tb, mark);
+  this.shown = null;
+  ta.classList.remove('focus');
   this.focus = b;
   this.moving = b;
-  this.render();
-  this.tiles()[b].classList.add('moving');
+  this.setFocus(b, true);
+  ta.classList.add('moving');
 };
 
 Grid.prototype.endMove = function () {
@@ -1113,8 +1214,7 @@ function refreshMain(keepKey) {
 // Modules add buttons: {icon, title, action, longAction, cls() -> extra classes}.
 function topButtons() {
   return [
-    { icon: GEAR, title: t('settings'), action: openSettings },
-    { icon: ICONS.apps, title: t('editHome'), action: function () { setEditMode(!editMode); } }
+    { icon: GEAR, title: t('settings'), action: openSettings }
   ].concat(hook('topButtons'));
 }
 
@@ -1124,7 +1224,7 @@ function renderTop() {
   bar.innerHTML = '';
   buttons.forEach(function (btn, i) {
     var el = document.createElement('div');
-    el.className = 'tbtn' + (i === topFocus ? ' focus' : '') + (i === 1 && editMode ? ' on' : '') +
+    el.className = 'tbtn' + (i === topFocus ? ' focus' : '') +
       (btn.cls ? ' ' + btn.cls() : '');
     el.innerHTML = btn.icon + '<div class="tlabel"></div>';
     el.querySelector('.tlabel').textContent = btn.title;
@@ -1198,7 +1298,13 @@ function openLook() {
         stepRow(t('rotateWp'), c.rotate ? t('on') : t('off'), function () {
           c.rotate = !c.rotate; c.rotatedAt = Date.now(); saveConfig(); refreshTop();
         })
-      ].concat([
+      ].concat(c.rotate ? [
+        stepRow(t('rotateEvery'), t('minutes', rotateMin()), function (d) {
+          var i = ROTATE_MINS.indexOf(rotateMin()) + d;
+          if (i < 0 || i >= ROTATE_MINS.length) return;
+          c.rotateMin = ROTATE_MINS[i]; saveConfig(); refreshTop();
+        })
+      ] : [], [
         stepRow(t('cards'), t(c.cards === 'color' ? 'cardsColor' : 'cardsGlass'), function (d) {
           var i = CARD_STYLES.indexOf(c.cards === 'color' ? 'color' : 'glass') + d;
           if (i < 0 || i >= CARD_STYLES.length) return;
@@ -1241,7 +1347,9 @@ function stepRow(label, value, adjust) {
   return { label: label, value: '‹ ' + value + ' ›', adjust: adjust };
 }
 
-// Rotate wallpaper (Settings > Look): every 15 minutes the next picture, from
+function rotateMin() { var m = +cfg().rotateMin; return ROTATE_MINS.indexOf(m) >= 0 ? m : 15; }
+
+// Rotate wallpaper (Settings > Look): every rotateMin minutes the next picture, from
 // Favourites when it holds two or more, else from all pictures. Checked by the
 // clock tick and when TV Home is shown again, so after an app it comes back
 // with a new picture if its time is up. Not while a menu is open (the
@@ -1250,7 +1358,7 @@ function stepRow(label, value, adjust) {
 function rotateWallpaper() {
   var c = cfg();
   if (!c || !c.rotate || c.wallpaper === 'none' || stack.length || editMode) return;
-  if (Date.now() - (c.rotatedAt || 0) < ROTATE_MS) return;
+  if (Date.now() - (c.rotatedAt || 0) < rotateMin() * 60000) return;
   var names = state.wallpapers.map(function (w) { return w.name; });
   var fav = (c.favourites || []).filter(function (n) { return names.indexOf(n) >= 0; });
   var list = fav.length >= 2 ? fav : names;
@@ -1276,7 +1384,15 @@ function applyLook() {
     probe.onload = function () { crop.r = probe.naturalWidth / probe.naturalHeight; saveConfig(); applyLook(); };
     probe.src = wp.url;
   }
-  showWallpaper(wall, wp ? wp.url : '', function (img) {
+  // The screen copy when it is as big as the picture is shown (a crop
+  // enlarges it: then the full picture).
+  var url = wp ? wp.url : '';
+  if (wp && wp.screen && (!crop || crop.r)) {
+    var r = crop ? crop.r : wp.screenW / wp.screenH;
+    var need = crop ? SCR_W / crop.w : Math.max(SCR_W, SCR_H * r);
+    if (wp.screenW >= need * 0.99) url = wp.screen;
+  }
+  showWallpaper(wall, url, function (img) {
     if (crop && crop.r) {
       var cw = 1920 / crop.w, chh = cw / crop.r;
       img.style.cssText = 'width:' + cw + 'px;height:' + chh + 'px;left:' + (-crop.x * cw) + 'px;top:' + (-crop.y * chh) + 'px';
@@ -1318,7 +1434,7 @@ function onMainActivate(entry, i) {
     else if (entry.key === '__uninstall') chooseUninstall();
     else if (entry.key === '__reset') resetLayout();
   } else if (editMode) {
-    onMainLongPress(entry, i);
+    tileOptions(entry, i);
   } else if (entry.type === 'app') launch(entry);
   else if (entry.type === 'folder') openFolder(entry.key);
 }
@@ -1339,7 +1455,15 @@ function newFolderFlow() {
   });
 }
 
+// Hold OK: Organize Apps, with the focus where it was; there, hold OK picks
+// the tile up to move it (OK opens its options, see onMainActivate).
 function onMainLongPress(entry, i) {
+  if (entry.type !== 'app' && entry.type !== 'folder') return;
+  if (!editMode) setEditMode(true);
+  else mainGrid.startMove(i);
+}
+
+function tileOptions(entry, i) {
   if (entry.type === 'app') appOptions(entry, null, mainGrid, i);
   else if (entry.type === 'folder') folderOptions(entry.key, mainGrid, i);
 }
@@ -1392,6 +1516,7 @@ function openFolder(id) {
     onActivate: function (app) { launch(app); },
     onLongPress: function (app, i) { appOptions(app, id, grid, i); },
     onRow: function (row) { inner.style.transform = 'translateY(' + (row > 1 ? -(row - 1) * ROW_H : 0) + 'px)'; },
+    sig: function (a) { return [a.key, a.title, a.icon, a.tile, a.logo, a.color, glassOn()].join('|'); },
     onMove: function (entries) {
       cfg().folders[id].items = entries.map(function (e) { return e.key; });
       saveConfig();
@@ -1589,8 +1714,10 @@ function askText(title, initial, done) {
   setTimeout(function () { input.focus(); input.select(); }, 50);
 }
 
+// Cancel has the focus at first: a hold OK (options) and a quick OK after
+// it must not confirm by accident.
 function confirmSheet(title, sub, yesLabel, onYes) {
-  menu({
+  var v = menu({
     title: title, sub: sub, sheet: true,
     rows: function () {
       return [
@@ -1599,6 +1726,7 @@ function confirmSheet(title, sub, yesLabel, onYes) {
       ];
     }
   });
+  v.setFocus(1);
 }
 
 // ---------------------------------------------------------------- hints and legends
@@ -1630,7 +1758,9 @@ var INFO = {
     { en: '{hold} folder: pictures, rename, delete', de: '{hold} Ordner: Bilder, umbenennen, löschen' },
     { en: '{hold} picture: ★ favourite, crop, folders', de: '{hold} Bild: ★ Favorit, Ausschnitt, Ordner' },
     { en: 'One crop per picture, used everywhere', de: 'Ein Ausschnitt pro Bild, gilt überall' },
-    { en: 'All pictures: {up} sort by name, uploaded, date taken', de: 'Alle Bilder: {up} sortieren nach Name, hochgeladen, Aufnahmedatum' }
+    { en: '{up} in a folder: sort by name, uploaded, date taken; filter Duplicates', de: '{up} in einem Ordner: sortieren nach Name, hochgeladen, Aufnahmedatum; Filter Duplikate' },
+    { en: '{hold} picture or folder: View in Gallery', de: '{hold} Bild oder Ordner: In Galerie ansehen' },
+    { en: 'Gallery: {lr} browse · {down} hide row · {hold} options', de: 'Galerie: {lr} blättern · {down} Reihe ausblenden · {hold} Optionen' }
   ] },
   crop: { title: { en: 'Crop', de: 'Ausschnitt' }, lines: [
     { en: '{up} crop: {arrows} move · {wheel} size', de: '{up} zuschneiden: {arrows} verschieben · {wheel} Größe' },
@@ -1640,8 +1770,8 @@ var INFO = {
     { en: 'The file stays whole · ✂ cuts it for good (asks first)', de: 'Die Datei bleibt ganz · ✂ schneidet sie endgültig (fragt vorher)' }
   ] },
   settings: { title: { en: 'TV Home', de: 'TV Home' }, lines: [
-    { en: '{hold} on an app: options', de: '{hold} auf einer App: Optionen' },
-    { en: '{up} from the first row: Settings, Organize Apps …', de: '{up} aus der ersten Reihe: Einstellungen, Apps organisieren …' },
+    { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
+    { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
     { en: '{back} first row', de: '{back} erste Reihe' }
   ] }
 };
@@ -2114,6 +2244,20 @@ function toggleFav(name) {
   saveConfig();
 }
 function cropOf(name) { return library().crops[name] || null; }
+
+// A picture's title: its name, or for a name that is only a number (Android's
+// picker gives most photos one: 1000094801-45713) the date it was taken.
+var MONTHS = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+               de: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'] };
+function picTitle(w) {
+  var base = w.name.replace(/\.[a-z]+$/i, '');
+  if (!w.taken || !/^[0-9]+(-[0-9]{5})?$/.test(base)) return base;
+  var d = new Date(w.taken);                // (the time as taken, kept as UTC)
+  var s = d.getUTCDate() + (lang() === 'de' ? '. ' : ' ') + MONTHS[lang()][d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  if (w.taken % 86400000) s += ', ' + ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+  return s;
+}
+function picEntry(w) { return { type: 'image', key: w.name, title: picTitle(w), url: picThumb(w), wp: w }; }
 function picThumb(w) { return w ? w.thumb || w.url : ''; }
 function folderPics(fo) {
   return state.wallpapers.filter(function (w) { return !fo || fo.items.indexOf(w.name) >= 0; });
@@ -2187,7 +2331,13 @@ function openPictures(mode) {
       if (e.key === '__phone') { choosePhonePicture(mode); return; }
       if (e.key === 'none') { cfg().wallpaper = 'none'; cfg().rotatedAt = Date.now(); saveConfig(); applyLook(); view.refresh(); }
     },
-    onLongPress: function (e) { var fo = pictureFolder(e.key); if (fo) folderOptions_(fo); }
+    sig: function (e) {
+      return [e.key, e.title, mode.albumOn(e), (e.pics || []).length].concat((e.pics || []).slice(0, 4).map(picThumb)).join('|');
+    },
+    onLongPress: function (e) {
+      if (e.key === 'all') folderOptions_({ id: 'all', name: t('allPictures'), all: true });
+      else { var fo = pictureFolder(e.key); if (fo) folderOptions_(fo); }
+    }
   });
   var view = pickerView(el, grid);
   view.refresh = function () { grid.set(entries(), grid.entries[grid.focus] && grid.entries[grid.focus].key); };
@@ -2208,17 +2358,24 @@ function newPictureFolder() {
   });
 }
 
+// fo.all: All pictures (only View in Gallery).
 function folderOptions_(fo) {
   menu({ title: fo.name, rows: function () {
+    var pics = sortPics(folderPics(fo.all ? null : fo));
+    var gallery = { label: t('viewGallery'), chevron: true, off: !pics.length, action: function () {
+      pop(); openGallery(pics.map(function (w) { return w.name; }), pics[0].name);
+    } };
     var pick = { label: t('choosePictures'), chevron: true, action: function () { pop(); choosePictures(fo); } };
-    if (fo.fav) return [pick];
+    if (fo.all) return [gallery];
+    if (fo.fav) return [gallery, pick];
     return [
+      gallery,
       pick,
       { label: t('rename'), action: function () {
         askText(t('rename'), fo.name, function (name) { if (name.trim()) fo.name = name.trim(); saveConfig(); pop(); });
       } },
       { label: t('deleteFolder'), danger: true, action: function () {
-        confirmSheet(t('deleteFolderQ'), t('deleteFolderSub'), t('dissolveYes'), function () {
+        confirmSheet(t('deleteFolderQ'), t('deleteFolderSub'), t('deleteYes'), function () {
           cfg().pictureFolders = pictureFolders().filter(function (x) { return x !== fo; });
           hook('pictureFolderDeleted', fo.id);
           saveConfig();
@@ -2232,13 +2389,16 @@ function folderOptions_(fo) {
 // A folder's pictures (fo = null: all). OK: mode.pick (use as wallpaper, ✓
 // on the current one; or start the frame there). Hold OK: the picture's
 // options (Crop, Folders).
-// All Pictures' order (⇅, config picSort): name (A-Z), added (when it came
-// to the TV) or taken (when the photo was taken; unknown ones last, newest
-// added first), dates newest first. Folders keep the library order.
+// The pictures' order in All Pictures and the folders (⇅, config picSort):
+// name (A-Z), added (when it came to the TV) or taken (when the photo was
+// taken; unknown ones last, newest added first), dates newest first. The
+// frame shuffles its folder anyway.
 var PIC_SORTS = ['name', 'added', 'taken'];
-function sortPics(list) {
+// all: never filtered (Choose Pictures lists every picture; with the
+// Duplicates filter on, by name).
+function sortPics(list, all) {
   var by = cfg().picSort || 'name';
-  if (by === 'dupes') return duplicates(list);
+  if (by === 'dupes') { if (!all) return duplicates(list); by = 'name'; }
   function nm(w) { return w.name.replace(/\.[a-z]+$/i, '').toLowerCase(); }
   function byName(a, b) { return nm(a) < nm(b) ? -1 : nm(a) > nm(b) ? 1 : 0; }
   return list.slice().sort(function (a, b) {
@@ -2250,10 +2410,19 @@ function sortPics(list) {
 function sortLabel(by) { return t({ name: 'sortName', added: 'sortAdded', taken: 'sortTaken', dupes: 'dupesOnly' }[by || 'name']); }
 
 // Filter "Duplicates only": the pictures that look like another one in the
-// library (the same test as From Phone: fingerprint within 4 bits, taken at
-// the same second, or the same name without the -12345 imports add), each
-// group together, the newest group first. Fingerprints are made in the
-// background (catchUpPrints), so right after an update fewer show up.
+// library (the same test as From Phone, see samePhoto), each group together,
+// the newest group first. Fingerprints are made in the background
+// (catchUpPrints), so right after an update fewer show up.
+// The same photo: fingerprints within 4 bits, or taken at the same second, or
+// the same name without the -12345 imports add. A time of exactly midnight is
+// a date read from a name without a time (IMG-20230222-WA0001: a whole day of
+// pictures), so it never matches; and two pictures with fingerprints must
+// look alike too (burst shots share the second but not the picture).
+function samePhoto(a, b) {
+  var fp = a.fp && b.fp ? fpDistance(a.fp, b.fp) : -1;
+  if (fp >= 0 && fp <= 4) return true;
+  return !!(a.taken && a.taken === b.taken && a.taken % 86400000 && (fp < 0 || fp <= 12));
+}
 function duplicates(list) {
   var n = list.length, up = [], i, j;
   for (i = 0; i < n; i++) up.push(i);
@@ -2262,8 +2431,7 @@ function duplicates(list) {
   for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
     var a = list[i], b = list[j];
     // (names given when there was none: phone, picture)
-    if ((a.fp && b.fp && fpDistance(a.fp, b.fp) <= 4) || (a.taken && a.taken === b.taken) ||
-        (base(a) === base(b) && !/^(phone|picture)$/.test(base(a))))
+    if (samePhoto(a, b) || (base(a) === base(b) && !/^(phone|picture)$/.test(base(a))))
       up[root(i)] = root(j);
   }
   var groups = {};
@@ -2297,7 +2465,8 @@ function openPictureFolder(fo, mode) {
       tile.classList.toggle('picked', mode.picOn(e.key));
     },
     onActivate: function (e) { mode.pick(fo, e, grid); },
-    onLongPress: function (e) { if (e.wp) pictureOptions(e.wp, { gallery: function () { return grid.entries.map(function (x) { return x.key; }); } }); }
+    onLongPress: function (e) { if (e.wp) pictureOptions(e.wp, { gallery: function () { return grid.entries.map(function (x) { return x.key; }); } }); },
+    sig: function (e) { return [e.key, e.url, e.title, e.wp && isFav(e.key), mode.picOn && mode.picOn(e.key)].join('|'); }
   });
   var view = pickerView(el, grid);
   view.refresh = function () {
@@ -2307,22 +2476,20 @@ function openPictureFolder(fo, mode) {
     var tile = view.infoFocus && grid.tiles()[grid.focus];
     if (tile) tile.classList.remove('focus');
   };
-  infoButton(view, el.querySelector('.inner'), 'pictures', grid, fo ? null : {
+  infoButton(view, el.querySelector('.inner'), 'pictures', grid, {
     icon: ICONS.sort,
     text: function () { return sortLabel(cfg().picSort); },
     act: function () { chooseSort(function () { view.paintExtra(); view.fromTop = true; }); }
   });
   var told = false;
   function dupesHint(list) {   // the filter on and nothing to show: say so (once per visit)
-    if (fo || cfg().picSort !== 'dupes' || list.length || told) return;
+    if (cfg().picSort !== 'dupes' || list.length || told) return;
     told = true;
     showHint(t('noDupes'));
     setTimeout(function () { showHint(''); }, 3000);
   }
   function entries() {
-    var list = (fo ? folderPics(fo) : sortPics(folderPics(null))).map(function (w) {
-      return { type: 'image', key: w.name, title: w.name.replace(/\.[a-z]+$/i, ''), url: picThumb(w), wp: w };
-    });
+    var list = sortPics(folderPics(fo)).map(picEntry);
     dupesHint(list);
     return list;
   }
@@ -2335,7 +2502,7 @@ function openPictureFolder(fo, mode) {
 // opts.gallery (optional): the names of the grid the picture is in, for
 // View in Gallery (not offered from inside the gallery itself).
 function pictureOptions(w, opts) {
-  menu({ title: w.name.replace(/\.[a-z]+$/i, ''), rows: function () {
+  menu({ title: picTitle(w), rows: function () {
     var rows = [];
     if (opts && opts.gallery) rows.push({ label: t('viewGallery'), chevron: true, action: function () { pop(); openGallery(opts.gallery(), w.name); } });
     rows.push({ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } },
@@ -2386,7 +2553,7 @@ function openGallery(names, start) {
   el.innerHTML = '<div class="gview"><img class="gprev" alt=""><img class="gfull" alt=""></div>' +
     '<div class="gbar"><div class="gcap"><span class="gname"></span><span class="gpos"></span></div><div class="gstrip"></div></div>';
   var prev = el.querySelector('.gprev'), full = el.querySelector('.gfull'), strip = el.querySelector('.gstrip');
-  var list = [], at = 0, timer = null, want = '';
+  var list = [], at = 0, timer = null, want = '', built = '', hintTimer = null;
   var view = { el: el };
 
   // The grid's pictures that are still in the library (one may just have
@@ -2399,6 +2566,10 @@ function openGallery(names, start) {
     if (!list.length) { pop(); return; }
     var i = names.indexOf(focusName);
     at = i >= 0 ? i : Math.min(at, list.length - 1);
+    // Back from the options with nothing changed: the row stays as it is.
+    var sig = list.map(function (w) { return w.name + '|' + picThumb(w) + '|' + (w.screen || w.url) + '|' + isFav(w.name); }).join('\n');
+    if (sig === built) return;
+    built = sig;
     strip.innerHTML = '';
     list.forEach(function (w, k) {
       var d = document.createElement('div');
@@ -2420,7 +2591,7 @@ function openGallery(names, start) {
     tiles[at].classList.add('sel');
     strip.style.transform = 'translateX(' + (960 - GAL_W / 2 - at * (GAL_W + GAL_GAP)) + 'px)';
     var w = list[at];
-    el.querySelector('.gname').textContent = (isFav(w.name) ? '★ ' : '') + w.name.replace(/\.[a-z]+$/i, '');
+    el.querySelector('.gname').textContent = (isFav(w.name) ? '★ ' : '') + picTitle(w);
     el.querySelector('.gpos').textContent = (at + 1) + ' / ' + list.length;
     prev.src = picThumb(w);
     full.classList.remove('on');
@@ -2428,12 +2599,15 @@ function openGallery(names, start) {
     clearTimeout(timer);
     timer = setTimeout(function () { loadFull(w); }, 350);
   }
+  // The screen-size copy when there is one (see makeScreens): the TV's
+  // decoder takes it in the background; the full picture it often refuses.
   function loadFull(w) {
-    want = w.url;
+    var url = w.screen || w.url;
+    want = url;
     var img = new Image();
-    img.src = w.url;
+    img.src = url;
     decoded(img, function () {
-      if (want !== w.url || stack.indexOf(view) < 0) return;
+      if (want !== url || stack.indexOf(view) < 0) return;
       img.className = 'gfull';
       full.parentNode.replaceChild(img, full);   // the old picture goes with its element
       full = img;
@@ -2452,10 +2626,13 @@ function openGallery(names, start) {
   view.ok = function () { if (once()) el.classList.toggle('bare'); };
   view.longOk = function () { if (list[at]) pictureOptions(list[at]); };
   view.refresh = function () { build(list[at] && list[at].name); };   // back from the options
-  view.onClose = function () { clearTimeout(timer); want = ''; };
+  view.onClose = function () { clearTimeout(timer); want = ''; if (hintTimer) { clearTimeout(hintTimer); showHint(''); } };
   el.addEventListener('wheel', function (e) { e.stopPropagation(); show(at + (e.deltaY > 0 ? 1 : -1)); });
   push(view);
   build(start);
+  // The keys, for a moment.
+  showHint(t('galleryHint'));
+  hintTimer = setTimeout(function () { hintTimer = null; showHint(''); }, 3000);
 }
 
 // Delete Picture (picture options, asks first): the file, its preview, its
@@ -2499,9 +2676,7 @@ function choosePictures(fo) {
     onLongPress: function (e) { editCrop(e.wp); }
   });
   push(pickerView(el, grid));
-  grid.set(state.wallpapers.map(function (w) {
-    return { type: 'image', key: w.name, title: w.name.replace(/\.[a-z]+$/i, ''), url: picThumb(w), wp: w };
-  }));
+  grid.set(sortPics(state.wallpapers, true).map(picEntry));
 }
 
 function editCrop(w) {
@@ -2593,9 +2768,14 @@ function cropThumb(w, rect, img, done) {
     var b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
     exec(USB_PY + " thumbfor '" + w.name.replace(/'/g, "'\\''") + "' " + b64, function (res) {
       // t: the preview shows this crop (see catchUpThumbs)
-      var cur = cropOf(w.name);
+      var cur = cropOf(w.name), url = (res.stdoutString || '').trim();
       if (cur && res.returnValue !== false) { cur.t = 1; saveConfig(); }
-      if (done) done(); else load();
+      if (done) { done(); return; }
+      // usb.py made the copy in cache/ too: the new preview without listing
+      // everything again (that is half a second of work on the TV).
+      if (!/^cache\//.test(url)) { load(); return; }
+      state.wallpapers.forEach(function (x) { if (x.name === w.name) x.thumb = url; });
+      refreshTop();
     });
   }, done ? 0 : 800);
 }
@@ -2686,12 +2866,14 @@ function catchUpPrints() {
   })(0);
 }
 
-// Crops made before previews followed them: remake those previews once, one
-// picture at a time, when the picture library opens.
+// Crops made before previews followed them, and pictures whose preview never
+// arrived (an import that failed half way: the grid would load the whole
+// picture): make those previews once, one picture at a time, when the
+// picture library opens.
 var catchingUp = false;
 function catchUpThumbs() {
   if (catchingUp) return;
-  var todo = state.wallpapers.filter(function (w) { var r = cropOf(w.name); return r && !r.t; });
+  var todo = state.wallpapers.filter(function (w) { var r = cropOf(w.name); return !w.bundled && (r ? !r.t : !w.thumb); });
   if (!todo.length) return;
   catchingUp = true;
   (function next(i) {
@@ -2772,7 +2954,7 @@ function choosePhonePicture(mode) {
       var list = [];
       names.forEach(function (n) {
         state.wallpapers.forEach(function (w) {
-          if (w.name === n) list.push({ type: 'image', key: w.name, title: w.name.replace(/\.[a-z]+$/i, ''), url: picThumb(w), wp: w });
+          if (w.name === n) list.push(picEntry(w));
         });
       });
       var sig = list.map(function (e) { return e.key + e.url; }).join('|');
@@ -2781,17 +2963,22 @@ function choosePhonePicture(mode) {
       shown = sig;
       grid.set(list, grid.entries[grid.focus] && grid.entries[grid.focus].key);
     }
+    // phone.py writes the session's pictures to cache/phone/added.json: read
+    // as a file (like Plex's rows), no process on the TV every 2 s.
     function poll() {
-      exec(PHONE_PY + ' list', function (r) {
+      var x = new XMLHttpRequest();
+      x.open('GET', 'cache/phone/added.json?' + Date.now());
+      x.onloadend = function () {
         if (stack.indexOf(view) < 0) return;
         var now = [];
-        try { now = JSON.parse(r.stdoutString || '[]'); } catch (e) {}
+        try { now = JSON.parse(x.responseText || '[]') || []; } catch (e) {}
         var fresh = now.some(function (n) { return !state.wallpapers.some(function (w) { return w.name === n; }); });
         names = now;
         // cache.js copies the new files; a later poll shows them
         if (fresh && Date.now() - loadedAt > 6000) { loadedAt = Date.now(); load(); }
         show();
-      });
+      };
+      x.send();
     }
     var timer = setInterval(poll, 2000);
     view.onClose = function () { clearInterval(timer); };
@@ -2823,8 +3010,11 @@ function importPicture(pic, img, rect) {
     if (i < parts.length) { exec(USB_PY + ' chunk ' + id + ' ' + parts[i], function () { send(i + 1); }); return; }
     exec(USB_PY + ' finish ' + id + ' ' + name, function (res) {
       var file = (res.stdoutString || '').trim();
-      if (!file) { showHint(t('saveFailed')); setTimeout(function () { showHint(''); }, 3000); return; }
-      exec(USB_PY + ' thumb ' + name + ' ' + thumb.toDataURL('image/jpeg', 0.85).split(',')[1], function () {
+      if (!file) {
+        showHint(t(/full/.test(res.stderrString || '') ? 'tvFull' : 'saveFailed'));
+        setTimeout(function () { showHint(''); }, 3000); return;
+      }
+      exec(USB_PY + " thumbfor '" + file + "' " + thumb.toDataURL('image/jpeg', 0.85).split(',')[1], function () {
         showHint('');
         library().crops[file] = rect;
         saveFingerprint({ name: file }, img);
@@ -3144,6 +3334,29 @@ function adopt(data, fromDisk) {
   return changed;
 }
 
+// The picture library moves from /var to the app partition (library.py):
+// once, in the background, file by file; the pictures show from wherever
+// they are meanwhile. Checked every 5 s; a new listing when it is done.
+var moveTimer = null;
+function moveLibrary() {
+  if (moveTimer || FRAME_ONLY) return;
+  var waited = 0;
+  exec(USB_PY + ' move', function () {
+    moveTimer = setInterval(function () {
+      exec(USB_PY + ' move-state', function (res) {
+        var st = {};
+        try { st = JSON.parse(res.stdoutString || '{}'); } catch (e) {}
+        // (not started yet: a little longer)
+        if (st.state === 'moving' || (!/^(done|full|error)$/.test(st.state) && ++waited < 6)) return;
+        clearInterval(moveTimer);
+        // done: list again (links instead of copies); full / error: the old
+        // library stays in use, tried again at the next start
+        if (st.state === 'done') { moveTimer = null; load(); }
+      });
+    }, 5000);
+  });
+}
+
 function load() {
   hook('load');
   exec('sh ' + APP_DIR + 'launchpoints.sh', function (res) {
@@ -3159,6 +3372,7 @@ function load() {
     hook('loaded');
     if (FRAME_ONLY) return;
     setTimeout(makeLogos, 0);
+    if (data.moving) moveLibrary(); else setTimeout(makeScreens, 0);
     if (changed && mainGrid.moving < 0 && !stack.length) refreshMain();
     else if (changed) applyLook();
     persistLocal();

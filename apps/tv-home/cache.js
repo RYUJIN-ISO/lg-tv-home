@@ -20,6 +20,11 @@ var path = require('path');
 var CACHE = path.join(__dirname, 'cache');
 var BUNDLED_WP = path.join(__dirname, 'wallpapers');
 var DATA = '/var/lib/webosbrew/atvhome';
+// The picture library (library.py): LIB on the app partition, hard-linked
+// into cache/ (one file, two names); OLD on /var where earlier versions kept
+// it, read too until usb.py move has taken it over (`moving`).
+var LIB = '/media/developer/atvhome-pictures';
+var OLD = path.join(DATA, 'wallpapers');
 var IMAGE = /\.(jpe?g|png|webp)$/i;
 
 var data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -27,12 +32,23 @@ var keep = {};
 var versions = {};   // copied file -> its source's size and time (keys the saved Glass logos)
 
 try { fs.mkdirSync(CACHE); } catch (e) {}
+var cacheDev = fs.statSync(CACHE).dev;
 
-function copy(src, dst) {
+// link: a hard link when src is on the same file system (the library), else
+// a copy. (Never written into: dst may be the library file itself.)
+function copy(src, dst, link) {
   var s = fs.statSync(src);
   var d = null;
   try { d = fs.statSync(dst); } catch (e) {}
-  if (!d || d.size !== s.size || d.mtime < s.mtime) fs.writeFileSync(dst, fs.readFileSync(src));
+  if (link && d && d.ino === s.ino && d.dev === s.dev) {
+    // linked already
+  } else if (link && s.dev === cacheDev) {
+    if (d) fs.unlinkSync(dst);
+    try { fs.linkSync(src, dst); } catch (e) { fs.writeFileSync(dst, fs.readFileSync(src)); }
+  } else if (!d || d.size !== s.size || d.mtime < s.mtime || d.nlink > 1) {
+    if (d) fs.unlinkSync(dst);
+    fs.writeFileSync(dst, fs.readFileSync(src));
+  }
   keep[path.basename(dst)] = true;
   versions['cache/' + path.basename(dst)] = s.size + '-' + Math.floor(s.mtime.getTime() / 1000);
   return 'cache/' + path.basename(dst);
@@ -65,8 +81,13 @@ try { appList = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).apps || [];
 
 var AUTO = path.join(DATA, 'autotiles');
 var logos = {};
+// Only apps that can show up: visible ones and those with a launch point
+// (LG's hidden system apps never do; their splashes were copied for nothing).
+var showable = {};
+(data.launchPoints || []).forEach(function (lp) { showable[lp.id] = true; });
+appList.forEach(function (a) { if (a.visible) showable[a.id] = true; });
 appList.forEach(function (a) {
-  if (!a.splashBackground || tiles[a.id]) return;
+  if (!a.splashBackground || tiles[a.id] || !showable[a.id]) return;
   var src = a.splashBackground;
   if (src.charAt(0) !== '/') src = path.join(a.folderPath || '', src);
   var st;
@@ -110,25 +131,55 @@ try {
   });
 } catch (e) {}
 
-// Wallpapers: bundled + user ones. `orig` = full-size original kept for
-// re-cropping (data dir wallpapers/originals/<same base name>.*). URLs carry
-// ?v=<mtime> so a re-cropped file isn't shown from the web view's cache.
+// Wallpapers: bundled + user ones. URLs carry ?v=<mtime> so a re-cropped
+// file isn't shown from the web view's cache.
 function ver(p) { try { return '?v=' + Math.floor(fs.statSync(p).mtime.getTime() / 1000); } catch (e) { return ''; } }
-var ORIG = path.join(DATA, 'wallpapers', 'originals');
-var originals = {};
-list(ORIG).forEach(function (f) {
-  try { originals[f.replace(/\.[a-z]+$/i, '')] = copy(path.join(ORIG, f), path.join(CACHE, 'orig-' + f)) + ver(path.join(ORIG, f)); } catch (e) {}
-});
-// Small previews for the pickers (wallpapers/thumbs/<same name>), so a grid
-// of cards doesn't decode every full-size picture.
-var THUMBS = path.join(DATA, 'wallpapers', 'thumbs');
+// Screen-size copies (see SCREENS in usb.py): <file>.<sig>.<w>x<h>.jpg, hard
+// linked into cache/ as scr-<file>.jpg -> `screen` (+ screenW/H); .none: the
+// picture needs none. Neither: `scrSig` for the page to make one. Copies of
+// pictures that are gone or changed are dropped.
+var SCREENS = '/media/developer/atvhome-screens';
+var screens = {};
+try {
+  fs.readdirSync(SCREENS).forEach(function (f) {
+    var m = /^(.+)\.([0-9]+-[0-9]+)\.(?:([0-9]+)x([0-9]+)\.jpg|none)$/.exec(f);
+    if (m) screens[m[1]] = { sig: m[2], file: f, w: +m[3] || 0, h: +m[4] || 0 };
+    else if (/\.part$/.test(f)) try { fs.unlinkSync(path.join(SCREENS, f)); } catch (e) {}
+  });
+} catch (e) {}
+function screenOf(f, st) {
+  var sig = st.size + '-' + Math.floor(st.mtime.getTime() / 1000), s = screens[f];
+  if (s) delete screens[f];                          // (what is left over at the end goes)
+  if (!s || s.sig !== sig) {
+    if (s) try { fs.unlinkSync(path.join(SCREENS, s.file)); } catch (e) {}
+    return { scrSig: sig };
+  }
+  if (!s.w) return {};
+  var src = path.join(SCREENS, s.file), dst = path.join(CACHE, 'scr-' + f + '.jpg');
+  try {
+    var a = fs.statSync(src), b = null;
+    try { b = fs.statSync(dst); } catch (e) {}
+    if (!b || b.ino !== a.ino) {
+      try { fs.unlinkSync(dst); } catch (e) {}
+      try { fs.linkSync(src, dst); } catch (e) { fs.writeFileSync(dst, fs.readFileSync(src)); }
+    }
+  } catch (e) { return { scrSig: sig }; }
+  keep[path.basename(dst)] = true;
+  return { screen: 'cache/scr-' + f + '.jpg?v=' + sig, screenW: s.w, screenH: s.h };
+}
+// Small previews for the pickers (thumbs/<same name>), so a grid of cards
+// doesn't decode every full-size picture.
 var thumbs = {};
-list(THUMBS).forEach(function (f) {
-  try { thumbs[f] = copy(path.join(THUMBS, f), path.join(CACHE, 'th-' + f)) + ver(path.join(THUMBS, f)); } catch (e) {}
+[LIB, OLD].forEach(function (dir) {
+  var T = path.join(dir, 'thumbs');
+  list(T).forEach(function (f) {
+    if (thumbs[f]) return;
+    try { thumbs[f] = copy(path.join(T, f), path.join(CACHE, 'th-' + f), true) + ver(path.join(T, f)); } catch (e) {}
+  });
 });
 // Dates for sorting the library (All Pictures, ⇅): added = when it came to
 // the TV, taken = when the photo was taken (0: unknown). Kept in
-// wallpapers/meta.json, so turning or cutting a picture (a new file) keeps
+// meta.json, so turning or cutting a picture (a new file) keeps
 // them; taken.json holds the dates the phone read before it scaled a picture
 // (phone.py), which lose their EXIF on the way.
 // When a photo was taken, as ms (EXIF time read as UTC; only for sorting),
@@ -169,12 +220,17 @@ function nameDate(n) {
   return d ? Date.UTC(+d[1], d[2] - 1, +d[3], +(d[4] || 0), +(d[5] || 0), +(d[6] || 0)) : 0;
 }
 
-var META = path.join(DATA, 'wallpapers', 'meta.json'), meta = {}, taken = {}, metaOut = {}, metaChanged = false;
-try { meta = JSON.parse(fs.readFileSync(META, 'utf8')); } catch (e) {}
-try { taken = JSON.parse(fs.readFileSync(path.join(DATA, 'wallpapers', 'taken.json'), 'utf8')); } catch (e) {}
+// Side files: OLD's entries under LIB's (as json_get in library.py).
+function side(n) {
+  var out = {};
+  [OLD, LIB].forEach(function (dir) {
+    try { var d = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); for (var k in d) out[k] = d[k]; } catch (e) {}
+  });
+  return out;
+}
+var META = path.join(LIB, 'meta.json'), meta = side('meta.json'), taken = side('taken.json'), metaOut = {}, metaChanged = false;
 // Fingerprints (prints.json: phone.py, usb.py fp) for spotting duplicates.
-var prints = {};
-try { prints = JSON.parse(fs.readFileSync(path.join(DATA, 'wallpapers', 'prints.json'), 'utf8')); } catch (e) {}
+var prints = side('prints.json');
 function dates(src, f) {
   var m = meta[f];
   if (!m) {
@@ -190,17 +246,32 @@ function dates(src, f) {
 var wallpapers = list(BUNDLED_WP).map(function (f) {
   return { name: f, url: 'wallpapers/' + f, bundled: true, added: 0, taken: 0 };
 });
-list(path.join(DATA, 'wallpapers')).forEach(function (f) {
+var seenPic = {}, oldLeft = list(OLD).length + list(path.join(OLD, 'thumbs')).length;
+list(LIB).map(function (f) { return [LIB, f]; }).concat(list(OLD).map(function (f) { return [OLD, f]; })).forEach(function (df) {
+  var f = df[1];
+  if (seenPic[f]) return;
+  seenPic[f] = true;
   try {
-    var src = path.join(DATA, 'wallpapers', f), d = { added: 0, taken: 0 };
+    var src = path.join(df[0], f), d = { added: 0, taken: 0 };
     try { d = dates(src, f); } catch (e) {}
-    wallpapers.push({ name: f, url: copy(src, path.join(CACHE, 'wp-' + f)) + ver(src),
-                      orig: originals[f.replace(/\.[a-z]+$/i, '')] || '', thumb: thumbs[f] || '',
-                      added: d.added, taken: d.taken, fp: prints[f] || '' });
+    var w = { name: f, url: copy(src, path.join(CACHE, 'wp-' + f), true) + ver(src), thumb: thumbs[f] || '',
+              added: d.added, taken: d.taken, fp: prints[f] || '' };
+    var sc = screenOf(f, fs.statSync(src));
+    for (var k in sc) w[k] = sc[k];
+    wallpapers.push(w);
   } catch (e) {}
 });
+if (wallpapers.some(function (w) { return !w.bundled; })) {   // (not when the library couldn't be read)
+  Object.keys(screens).forEach(function (f) {
+    try { fs.unlinkSync(path.join(SCREENS, screens[f].file)); } catch (e) {}
+  });
+}
 if (metaChanged || Object.keys(meta).length !== Object.keys(metaOut).length) {
-  try { fs.writeFileSync(META + '.tmp', JSON.stringify(metaOut)); fs.renameSync(META + '.tmp', META); } catch (e) {}
+  try {
+    try { fs.mkdirSync(LIB); } catch (e) {}
+    fs.writeFileSync(META + '.tmp', JSON.stringify(metaOut)); fs.renameSync(META + '.tmp', META);
+    try { fs.unlinkSync(path.join(OLD, 'meta.json')); } catch (e) {}   // (its entries are in metaOut)
+  } catch (e) {}
 }
 
 var config = null;
@@ -222,5 +293,5 @@ fs.readdirSync(CACHE).forEach(function (f) {
 
 process.stdout.write(JSON.stringify({
   launchPoints: data.launchPoints || [], installed: installed, wallpapers: wallpapers, config: config,
-  glass: glass, versions: versions
+  glass: glass, versions: versions, moving: oldLeft > 0
 }));

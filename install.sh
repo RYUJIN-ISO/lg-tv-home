@@ -19,8 +19,8 @@ REUSE=0
 
 # Everything that can be chosen, in the order of the checklist. The ones
 # after LAUNCHER up to PRINTS are parts of TV Home and need it.
-MODULES="LAUNCHER FRAME PLEX LIGHT AVR INPUTS REMOTE PRINTS ADBLOCK DEBLOAT APP_TRIM TELNET_OFF"
-PART_OF_HOME="FRAME PLEX LIGHT AVR INPUTS REMOTE PRINTS"
+MODULES="LAUNCHER FRAME PLEX LIGHT HA AVR INPUTS REMOTE PRINTS ADBLOCK DEBLOAT APP_TRIM TELNET_OFF"
+PART_OF_HOME="FRAME PLEX LIGHT HA AVR INPUTS REMOTE PRINTS"
 
 label() {
     case $1 in
@@ -28,6 +28,7 @@ label() {
         FRAME)      echo "  Picture Frame: wallpapers full screen, optionally instead of LG's screensaver" ;;
         PLEX)       echo "  Plex: Continue Watching above the apps (each person signs in on the TV)" ;;
         LIGHT)      echo "  Philips Hue: Light button (cinema scene) and rooms in Settings (needs a Hue bridge)" ;;
+        HA)         echo "  Home Assistant lights: Light button, one press Movie, the next Relaxed (needs Home Assistant)" ;;
         AVR)        echo "  AV receiver button: sound to the receiver on HDMI eARC with one press" ;;
         INPUTS)     echo "  Inputs menu: all inputs (HDMI) with their names and signal, on a remote button" ;;
         REMOTE)     echo "  Remote buttons: give Netflix, Prime, Mic, colour keys ... any app or action" ;;
@@ -170,6 +171,7 @@ LAUNCHER=$LAUNCHER
 FRAME=$FRAME
 PLEX=$PLEX
 LIGHT=$LIGHT
+HA=$HA
 AVR=$AVR
 INPUTS=$INPUTS
 REMOTE=$REMOTE
@@ -224,7 +226,7 @@ if [ "$APP_UPDATES" != y ] && tv "test -d $APPS_DIR/$UPDATES_APP"; then remove_a
 
 # ------------------------------------------------------------ install
 
-tv "mkdir -p $WB/init.d $DATA/wallpapers $DATA/tiles"
+tv "mkdir -p $WB/init.d $DATA/tiles $PICTURES"
 
 if [ "$LAUNCHER" = y ]; then
     say "TV Home"
@@ -234,6 +236,7 @@ if [ "$LAUNCHER" = y ]; then
     [ "$LIGHT" = y ]  && mods="$mods hue"
     [ "$ADBLOCK" = y ] && mods="$mods store"
     [ "$FRAME" = y ]  && mods="$mods frame"
+    [ "$HA" = y ]     && mods="$mods ha"
     [ "$AVR" = y ]    && mods="$mods avr"
     [ "$INPUTS" = y ] && mods="$mods inputs"
     stage=$(mktemp -d)
@@ -278,6 +281,23 @@ if [ "$PLEX" = y ]; then
     install_app apps/plex-link "$PLEX_LINK_APP" "Opens Plex at a title for TV Home"
 fi
 
+if [ "$HA" = y ] && ! tv "grep -q '\"token\": *\"[A-Za-z0-9]' $DATA/ha.json" 2>/dev/null; then
+    # The address and a token (Home Assistant: your profile > Security > Long-lived
+    # access tokens) go to the TV only (ha.json, root only), never into setup.conf.
+    say "Home Assistant lights"
+    read -rp "Home Assistant address (e.g. http://192.168.0.10:8123): " HA_URL
+    read -rsp "Long-lived access token (not shown): " HA_TOKEN; echo
+    # (the token on stdin, so it never shows in a process list; tv() closes stdin)
+    if [[ "$HA_URL" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] &&
+        printf '%s' "$HA_TOKEN" | ssh -o BatchMode=yes -o ConnectTimeout=10 "$TV" \
+            "python3 $APPS_DIR/$HOME_APP/ha.py setup '$HA_URL' -" 2>/dev/null; then
+        say "Home Assistant set up"
+    else
+        warn "Home Assistant could not be set up (address or token); run install.sh again"
+    fi
+    unset HA_TOKEN
+fi
+
 if [ "$AVR" = y ]; then
     # Chosen here, so the button shows (unless it was switched off on the TV before).
     tv "python3 -c \"
@@ -293,9 +313,9 @@ fi
 
 if [ "$PRINTS" = y ]; then
     say "museum prints"
-    tv "mkdir -p $DATA/wallpapers/thumbs"
-    scp -q -o BatchMode=yes prints/*.jpg "$TV:$DATA/wallpapers/" || warn "copying the prints failed"
-    scp -q -o BatchMode=yes prints/thumbs/*.jpg "$TV:$DATA/wallpapers/thumbs/" || warn "copying the print previews failed"
+    tv "mkdir -p $PICTURES/thumbs"
+    scp -q -o BatchMode=yes prints/*.jpg "$TV:$PICTURES/" || warn "copying the prints failed"
+    scp -q -o BatchMode=yes prints/thumbs/*.jpg "$TV:$PICTURES/thumbs/" || warn "copying the print previews failed"
 fi
 
 if [ "$LIGHT" = y ]; then

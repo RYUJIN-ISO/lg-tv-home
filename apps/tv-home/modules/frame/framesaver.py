@@ -161,11 +161,38 @@ def stream(uri, params):
     p = subprocess.Popen(["luna-send", "-i", uri, json.dumps(params)],
                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
     subs.append(p)
-    for line in p.stdout:
+    try:
+        for line in p.stdout:
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+    finally:
         try:
-            yield json.loads(line)
-        except ValueError:
-            continue
+            p.kill()
+            p.wait()
+        except OSError:
+            pass
+        if p in subs:
+            subs.remove(p)
+
+
+# A stream ends when its LG service restarts (or luna-send dies): then it is
+# subscribed again, after a pause that grows while it keeps failing (2 s up
+# to a minute; back to 2 s after a stream that ran for a while). Before, the
+# thread ended silently, and with the main stream the whole guard: "Instead
+# of Screensaver" was off until the next boot.
+def forever(name, watch):
+    pause = 2
+    while True:
+        began = time.time()
+        try:
+            watch()
+        except Exception as e:          # never let one stream end the guard
+            log("%s: %s" % (name, e))
+        pause = 2 if time.time() - began > 120 else min(pause * 2, 60)
+        log("%s stream ended, again in %d s" % (name, pause))
+        time.sleep(pause)
 
 
 def requests():
@@ -273,12 +300,8 @@ def stop(*_):
 
 
 signal.signal(signal.SIGTERM, stop)
-threading.Thread(target=watch_beat, daemon=True).start()
-threading.Thread(target=foreground, daemon=True).start()
-threading.Thread(target=power_state, daemon=True).start()
+threading.Thread(target=forever, args=("heartbeat", watch_beat), daemon=True).start()
+threading.Thread(target=forever, args=("foreground app", foreground), daemon=True).start()
+threading.Thread(target=forever, args=("power state", power_state), daemon=True).start()
 log("started")
-requests()
-try:
-    os.remove(PID)
-except OSError:
-    pass
+forever("screensaver requests", requests)

@@ -9,6 +9,10 @@ INPUTS_APP=com.iso.inputs         # apps/inputs-overlay: the Inputs menu as an o
 FRAME_OVERLAY_APP=com.iso.frameoverlay   # apps/frame-overlay: the Picture Frame over playing music
 WB=/var/lib/webosbrew
 DATA=$WB/atvhome
+# The picture library (apps/tv-home/library.py): on the app partition, outside
+# the app folders. Earlier versions: $DATA/wallpapers (TV Home moves it over).
+PICTURES=/media/developer/atvhome-pictures
+SCREENS=/media/developer/atvhome-screens
 
 say()  { printf '\033[1m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[33m!!  %s\033[0m\n' "$*" >&2; }
@@ -61,7 +65,7 @@ EOF
 }
 
 # TV Home's modules in the order they appear (Settings rows, top buttons).
-HOME_MODULES="remote plex hue store frame avr inputs"
+HOME_MODULES="remote plex hue ha store frame avr inputs"
 
 # stage_home <out dir> <module...>: TV Home with only these modules, ready
 # for install_app. modules/<m>/<m>.js and <m>.css are joined into modules.js

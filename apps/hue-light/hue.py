@@ -15,7 +15,7 @@
 #   python3 hue.py scene <room id> <scene id> recall a scene
 #   python3 hue.py set group=<id> scene=<id> back=previous|<scene id>
 #   python3 hue.py discover | pair <ip>       find a bridge, pair (press its button first)
-import json, os, ssl, sys, urllib.request
+import json, os, re, ssl, sys, urllib.request
 
 CONF = "/var/lib/webosbrew/hue-scene.conf"
 MODE = "/var/lib/webosbrew/hue-scene.mode"
@@ -128,7 +128,17 @@ def onoff(c, path, args):
         call(c, "PUT", path, {"on": True, "bri": bri(args[1])})
 
 
+# What TV Home may pass (it checks too): bridge ids, scene ids, brightness,
+# on/off, key=value settings, a bridge's IP address or host name.
+ARG = re.compile(r"^[A-Za-z0-9._:-]+(=[A-Za-z0-9._:-]*)?$")
+HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$")
+
+
 def main(argv):
+    if not all(ARG.match(a) for a in argv):
+        sys.exit("bad argument")
+    if argv[:1] == ["pair"] and not (len(argv) > 1 and HOST.match(argv[1])):
+        sys.exit("bad bridge address")
     c = read_conf()
     cmd = argv[0] if argv else "status"
     if cmd == "status":

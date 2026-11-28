@@ -18,12 +18,13 @@ want; everything can be undone.
 
 | | |
 |---|---|
-| **TV Home** | Large app cards with sharp logos, on dark glass or in brand colours; folders; your own wallpapers, a new one every 15 minutes if you like; a smooth 60 fps |
+| **TV Home** | Large app cards with sharp logos, on dark glass or in brand colours; folders; your own wallpapers, a new one every 5 to 60 minutes if you like; a smooth 60 fps |
 | [Pictures](docs/FEATURES.md#pictures) | Your own pictures from a phone (QR code, duplicates spotted) or USB; crop, turn, sort, a fullscreen gallery |
 | [Picture Frame](docs/modules/picture-frame.md) | Your pictures full screen like a framed picture, optionally instead of LG's screensaver; music keeps playing underneath |
 | [Plex](docs/modules/plex.md) | Continue Watching above the apps; OK resumes at once |
 | [Philips Hue](docs/modules/hue.md) | A Light button for a cinema scene, rooms and lights on the TV |
 | [Remote Buttons](docs/modules/remote-buttons.md) | Netflix, Prime, Mic, colour keys ... open any app you choose |
+| [Home Assistant lights](docs/modules/home-assistant.md) | A Light button: one press Movie, the next Relaxed |
 | [AV receiver button](docs/modules/av-receiver.md) | Sound to the receiver on HDMI eARC with one press |
 | [Inputs menu](docs/modules/inputs.md) | All inputs with their names and signal, over whatever is on screen, on a remote button |
 | [Privacy lock](docs/modules/privacy-lock.md) | LG's ad, tracking and ACR servers blocked on the TV (skip it with a Pi-hole) |

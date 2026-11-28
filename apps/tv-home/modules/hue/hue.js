@@ -46,7 +46,15 @@
     return state.installed.some(function (a) { return a.id === LIGHT_APP; });
   }
 
+  // Every word goes into a root shell: only ids, numbers, on/off, key=value
+  // and IP addresses (or host names) get through (bridge ids are numbers,
+  // scene ids letters and digits; a typed IP could hold anything).
+  var HUE_ARG = /^[A-Za-z0-9._:-]+(=[A-Za-z0-9._:-]*)?$/;
   function hue(args, cb) {
+    if (!String(args).split(' ').every(function (a) { return HUE_ARG.test(a); })) {
+      if (cb) cb('', false, 'bad argument');
+      return;
+    }
     exec(HUE_PY + ' ' + args, function (res) {
       var ok = res.returnValue !== false;
       if (cb) cb((res.stdoutString || '').trim(), ok, (res.stderrString || '').trim());
@@ -215,7 +223,12 @@
       var list = [];
       try { list = JSON.parse(out || '[]'); } catch (e) {}
       if (list.length) waitForButton(list[0].ip);
-      else askText(t('hueIp'), '', function (ip) { waitForButton(ip.trim()); });
+      else askText(t('hueIp'), '', function (ip) {
+        ip = ip.trim();
+        // an address (or a name) only: anything else can't be a bridge
+        if (/^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$/.test(ip)) { waitForButton(ip); return; }
+        showHint(t('hueFailed')); setTimeout(function () { showHint(''); }, 3000);
+      });
     });
   }
 
