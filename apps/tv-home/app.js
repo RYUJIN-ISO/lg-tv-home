@@ -263,7 +263,7 @@ var STRINGS = {
     fromPhone: 'From Phone …', phoneStarting: 'Getting ready …', phoneFailed: 'The phone connection could not start.',
     phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …', phoneClosed: 'Closed after 30 minutes without the phone. Open From Phone again for a new code.',
     crop: 'Crop', cropSet: 'Set', inFolders: 'In folders', noFolders: 'No folders yet',
-    allPictures: 'All pictures', gallery: 'Gallery', galleryPickHint: '{ok} view · {hold} options', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
+    allPictures: 'All pictures', madeBy: 'Made by', newName: 'New name', nobody: 'Nobody', gallery: 'Gallery', galleryPickHint: '{ok} view · {hold} options', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
     deleteFolder: 'Delete Folder', deleteFolderQ: 'Delete folder?', deleteFolderSub: 'The pictures stay.',
     wholePicture: 'Reset', upscaled: 'Upscaled {0}%',
     framePickHint: '{ok} in / out · {hold} crop',
@@ -312,7 +312,7 @@ var STRINGS = {
     fromPhone: 'Vom Handy …', phoneStarting: 'Wird vorbereitet …', phoneFailed: 'Die Verbindung zum Handy konnte nicht starten.',
     phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …', phoneClosed: 'Nach 30 Minuten ohne Handy geschlossen. Vom Handy neu öffnen für einen neuen Code.',
     crop: 'Ausschnitt', cropSet: 'Gesetzt', inFolders: 'In Ordnern', noFolders: 'Noch keine Ordner',
-    allPictures: 'Alle Bilder', gallery: 'Galerie', galleryPickHint: '{ok} ansehen · {hold} Optionen', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
+    allPictures: 'Alle Bilder', madeBy: 'Von', newName: 'Neuer Name', nobody: 'Niemand', gallery: 'Galerie', galleryPickHint: '{ok} ansehen · {hold} Optionen', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
     deleteFolder: 'Ordner löschen', deleteFolderQ: 'Ordner löschen?', deleteFolderSub: 'Die Bilder bleiben.',
     wholePicture: 'Zurücksetzen', upscaled: 'Hochskaliert {0} %',
     framePickHint: '{ok} rein / raus · {hold} Ausschnitt',
@@ -2480,7 +2480,32 @@ function picTitle(w) {
   if (w.taken % 86400000) s += ', ' + ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
   return s;
 }
-function picEntry(w) { return { type: 'image', key: w.name, title: picTitle(w), url: picThumb(w), wp: w }; }
+function picEntry(w) { return { type: 'image', key: w.name, title: picTitle(w) + (w.by ? ' · ' + w.by : ''), url: picThumb(w), wp: w }; }
+
+// Made by (picture options): who made the picture, kept in authors.json on the
+// TV (usb.py by). Shown in the gallery and under the selected picture.
+function setAuthor(names, who, done) {
+  var q = function (s) { return "'" + s.replace(/'/g, "'\\''") + "'"; };
+  exec(USB_PY + ' by ' + q(who || '-') + ' ' + names.map(q).join(' '), function () {
+    state.wallpapers.forEach(function (w) { if (names.indexOf(w.name) >= 0) w.by = who || ''; });
+    if (done) done();
+  });
+}
+function chooseAuthor(w) {
+  var known = [];
+  state.wallpapers.forEach(function (x) { if (x.by && known.indexOf(x.by) < 0) known.push(x.by); });
+  known.sort();
+  menu({ title: t('madeBy'), rows: function () {
+    return known.map(function (n) {
+      return { label: n, check: w.by === n, action: function () { setAuthor([w.name], n, function () { pop(); refreshTop(); }); } };
+    }).concat([
+      { label: t('newName') + ' …', action: function () {
+        askText(t('madeBy'), '', function (n) { setAuthor([w.name], n.trim(), function () { pop(); refreshTop(); }); });
+      } },
+      { label: t('nobody'), check: !w.by, action: function () { setAuthor([w.name], '', function () { pop(); refreshTop(); }); } }
+    ]);
+  } });
+}
 function picThumb(w) { return w ? w.thumb || w.url : ''; }
 function folderPics(fo) {
   return state.wallpapers.filter(function (w) { return !fo || fo.items.indexOf(w.name) >= 0; });
@@ -2744,6 +2769,7 @@ function pictureOptions(w, opts) {
     // Favourite first: the option used most.
     var rows = [{ label: t('favourite'), value: isFav(w.name) ? '★' : '☆', action: function () { toggleFav(w.name); refreshTop(); } }];
     if (opts && opts.gallery) rows.push({ label: t('viewGallery'), chevron: true, action: function () { pop(); openGallery(opts.gallery(), w.name); } });
+    rows.push({ label: t('madeBy'), value: w.by || '—', chevron: true, action: function () { chooseAuthor(w); } });
     rows.push({ label: t('crop'), value: cropOf(w.name) ? t('cropSet') : '', chevron: true, action: function () { pop(); editCrop(w); } },
               { info: true, label: t('inFolders') });
     pictureFolders().forEach(function (fo) {
@@ -2829,7 +2855,7 @@ function openGallery(names, start) {
     tiles[at].classList.add('sel');
     strip.style.transform = 'translateX(' + (960 - GAL_W / 2 - at * (GAL_W + GAL_GAP)) + 'px)';
     var w = list[at];
-    el.querySelector('.gname').textContent = (isFav(w.name) ? '★ ' : '') + picTitle(w);
+    el.querySelector('.gname').textContent = (isFav(w.name) ? '★ ' : '') + picTitle(w) + (w.by ? ' · ' + w.by : '');
     el.querySelector('.gpos').textContent = (at + 1) + ' / ' + list.length;
     prev.src = picThumb(w);
     full.classList.remove('on');

@@ -157,7 +157,7 @@ elif cmd == "delete":
         os.remove(extra)
     # and its entries in the side files (fingerprint, date the phone read);
     # meta.json (cache.js) drops it at the next listing
-    for side in ("prints.json", "taken.json"):
+    for side in ("prints.json", "taken.json", "authors.json"):
         d = lib.json_get(side)
         if d.pop(name, None) is not None:
             lib.json_put(side, d)
@@ -184,6 +184,22 @@ elif cmd == "thumbfor":
         print("cache/th-%s?v=%d" % (name, int(os.path.getmtime(dst))))
     except OSError:
         print("ok")
+elif cmd == "by":
+    # by <name or -> <wallpaper file name> [...]: who made the pictures (- clears it).
+    who = sys.argv[2]
+    if who != "-" and not re.match(r"^[^\x00-\x1f'\"\\<>]{1,40}$", who):
+        sys.exit("bad name")
+    d = lib.json_get("authors.json")
+    for name in sys.argv[3:]:
+        name = os.path.basename(name)
+        if not path_of(name):
+            continue
+        if who == "-":
+            d.pop(name, None)
+        else:
+            d[name] = who
+    lib.json_put("authors.json", d)
+    print("ok")
 elif cmd == "fp":
     # fp <wallpaper file name> <16 hex> [<name> <hex> …]: fingerprints (NYX,
     # fingerprint() in app.js), so duplicates under another name are found.

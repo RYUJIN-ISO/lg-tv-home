@@ -19,7 +19,7 @@ import hashlib, json, os, re, shutil, sys, time
 LIB = "/media/developer/atvhome-pictures"
 OLD = "/var/lib/webosbrew/atvhome/wallpapers"
 THUMBS = os.path.join(LIB, "thumbs")
-SIDE = ("meta.json", "taken.json", "prints.json")   # {file: ...}, see cache.js
+SIDE = ("meta.json", "taken.json", "prints.json", "authors.json")   # {file: ...}, see cache.js
 PIC = re.compile(r"^[^./][^/]*\.(jpe?g|png|webp)$", re.I)
 MIN_FREE = 150 * 1024 * 1024
 STATE = "/tmp/atvhome-move.json"
