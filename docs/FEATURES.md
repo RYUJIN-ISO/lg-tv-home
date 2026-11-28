@@ -159,6 +159,10 @@ same picture library: the same folders, the same crops, the same screens.
 
   <img src="images/picture-options.jpg" alt="Hold OK on a picture" width="720">
 
+- **Gallery card** on the home screen (moves, goes into folders and off the
+  home screen like any app): the picture library, where OK on a folder (All
+  pictures, Favourites, yours) shows it in the gallery straight away and OK on
+  a picture opens the gallery there.
 - **View in Gallery**: the picture fullscreen with the pictures of the grid
   you came from (same order) as a row of previews at the bottom. **Left** /
   **Right** go through them, **Down** slides the row out of sight and **Up**
