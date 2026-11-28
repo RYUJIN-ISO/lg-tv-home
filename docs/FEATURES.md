@@ -209,9 +209,11 @@ same picture library: the same folders, the same crops, the same screens.
   already turned upright and scaled to about 18 megapixels, as JPEG: anything the phone can show (JPG, PNG, HEIC, WebP …) works; RAW files (DNG, CR2, NEF …) don't, save them as JPEG first. The phone's
   page only opens with the code's random address, and only for the first phone
   that opens it (anyone scanning the code after that is refused). The TV listens
-  only while the From Phone screen (the QR code) is open: leaving it closes the
-  connection, and so do 30 minutes without the phone (the screen then says so)
-  or the TV turning off (within 90 s). Refused when less than 150 MB would be left on the TV.
+  while the From Phone screen (the QR code) is open: **Back** on it closes the
+  connection. The screensaver or the Picture Frame taking over doesn't: while
+  the phone is sending, it stays open (until 10 minutes after the phone's last
+  request), and opening From Phone again continues the same session. 30
+  minutes without the phone close it in any case (the screen then says so). Refused when less than 150 MB would be left on the TV.
 
   <img src="images/from-phone.jpg" alt="From Phone (QR code and address blurred here)" width="720">
 

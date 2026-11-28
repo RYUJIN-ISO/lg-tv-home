@@ -3233,7 +3233,12 @@ function choosePhonePicture(mode) {
     }
     var alive = setInterval(keepAlive, 20000);
     keepAlive();
-    view.onClose = function () { clearInterval(timer); clearInterval(alive); exec(PHONE_PY + ' stop'); };
+    // Back closes the session; the screensaver or the frame closing this screen
+    // does not (the phone may be sending): the server then lives on the phone's
+    // activity (phone.py GRACE), and opening From Phone again continues it.
+    var byUser = false, keyBase = view.key;
+    view.key = function (e) { if (e.keyCode === KEY.BACK) byUser = true; keyBase(e); };
+    view.onClose = function () { clearInterval(timer); clearInterval(alive); if (byUser) exec(PHONE_PY + ' stop'); };
     view.refresh = function () { shown = ''; show(); };
     el.classList.add('waiting');
     push(view);
