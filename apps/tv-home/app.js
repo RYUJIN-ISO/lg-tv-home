@@ -53,6 +53,7 @@ var DEFAULT_CONFIG = {
   names: false,      // app name under the focused card on the home screen and in folders
   rowGap: 'even',    // Settings > Row spacing: a key of ROW_GAPS
   bar: { on: true, color: 'white', bri: 80 },   // Settings > Focus bar (under the focused card while names are off)
+  logos: {},           // app key -> 'icon': the card shows the app's icon instead of the sharp logo
   crops: {},           // picture name -> 16:9 crop {x, y, w, r} (see library())
   pictureFolders: [],  // [{id, name, items: [picture names]}]
   favourites: [],      // picture names; the built-in Favourites folder (id 'fav')
@@ -225,7 +226,7 @@ var STRINGS = {
     none: 'None',
     newFolder: 'New Folder',
     editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {hold} move · {back} done',
-    removeFromHome: 'Remove from Home Screen',
+    removeFromHome: 'Remove from Home Screen', logo: 'Logo', logoSharp: 'Sharp', logoIcon: 'App icon',
     uninstall: 'Uninstall', uninstallApps: 'Uninstall Apps', uninstallSub: 'Apps that can be removed from the TV.',
     uninstallQ: 'Uninstall {0}?', uninstallNQ: 'Uninstall {0} apps?', uninstallYes: 'Uninstall',
     uninstallWarn: 'The app and its data are removed. To reinstall it, unlock App-Updates and use the LG Content Store.',
@@ -274,7 +275,7 @@ var STRINGS = {
     none: 'Keines',
     newFolder: 'Neuer Ordner',
     editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {hold} verschieben · {back} fertig',
-    removeFromHome: 'Vom Startbildschirm entfernen',
+    removeFromHome: 'Vom Startbildschirm entfernen', logo: 'Logo', logoSharp: 'Scharf', logoIcon: 'App-Symbol',
     uninstall: 'Deinstallieren', uninstallApps: 'Apps deinstallieren', uninstallSub: 'Apps, die vom Fernseher entfernt werden können.',
     uninstallQ: '{0} deinstallieren?', uninstallNQ: '{0} Apps deinstallieren?', uninstallYes: 'Deinstallieren',
     uninstallWarn: 'Die App und ihre Daten werden entfernt. Zum Neu-Installieren App-Updates entsperren und den LG Content Store nutzen.',
@@ -386,6 +387,7 @@ function buildApps() {
       title: lp.title || lp.id, icon: lp._icon || '', tile: lp._tile || '', color: cardColor(lp),
       logo: lp._logo || '', splash: lp._splash || '', sig: lp._sig || ''
     });
+    pickLogo(apps[key]);
     appOrder.push(key);
   });
   state.installed.filter(function (a) { return !lpIds[a.id] && NEVER_SHOW.indexOf(a.id) < 0; })
@@ -398,6 +400,7 @@ function buildApps() {
         title: a.title, icon: a._icon || '', tile: a._tile || '', color: cardColor(a),
         logo: a._logo || '', splash: a._splash || '', sig: a._sig || ''
       });
+      pickLogo(apps[key]);
       appOrder.push(key);
     });
   // Cards modules put on the home screen (the Picture Frame): they move, go
@@ -407,6 +410,13 @@ function buildApps() {
     apps[a.key] = a;
     appOrder.push(a.key);
   });
+}
+
+// Settings per app (Organize, OK on an app, Logo): the sharp logo cut from
+// the splash screen, or the app's own icon (Apple TV's colourful one).
+function pickLogo(app) {
+  app.cutLogo = app.logo;
+  if ((cfg().logos || {})[app.key] === 'icon') app.logo = '';
 }
 
 function folderOf(key) {
@@ -2124,6 +2134,15 @@ function appOptions(app, inFolder, grid, index) {
       rows.push({ label: t('removeFromHome'), action: function () {
         pop(); setOnHome(app.key, false); refreshMain(); refreshTop();
       } });
+      if (app.cutLogo) {
+        var useIcon = (cfg().logos || {})[app.key] === 'icon';
+        var flipLogo = function () {
+          var c = cfg(); c.logos = c.logos || {};
+          if (useIcon) delete c.logos[app.key]; else c.logos[app.key] = 'icon';
+          saveConfig(); refreshMain(); refreshTop();
+        };
+        rows.push({ label: t('logo'), value: '‹ ' + t(useIcon ? 'logoIcon' : 'logoSharp') + ' ›', action: flipLogo, adjust: flipLogo });
+      }
       // Uninstalling is only offered in edit mode (deliberate), and always confirmed.
       if (editMode && app.removable) rows.push({ label: t('uninstall'), danger: true, action: function () {
         confirmUninstall(app);

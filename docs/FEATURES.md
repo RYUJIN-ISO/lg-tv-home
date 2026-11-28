@@ -97,7 +97,7 @@ it), **Back** is done:
 
 | On an app | On a folder |
 |---|---|
-| Move, Add to Folder, Remove from Home Screen, Uninstall | Open, Move, Rename, Choose Apps, Remove Folder |
+| Move, Add to Folder, Remove from Home Screen, **Logo** (Left/Right: the sharp logo NYX cuts from the app's splash screen, or the app's own icon, e.g. Apple TV's colourful one), Uninstall | Open, Move, Rename, Choose Apps, Remove Folder |
 
 The cards at the end of the grid:
 
