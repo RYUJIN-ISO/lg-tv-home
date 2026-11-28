@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Plex rows for LG-Nyx: Continue Watching (and optionally "New in your
+# Plex rows for NYX: Continue Watching (and optionally "New in your
 # libraries") from the person's Plex server, with the pictures cached in this
 # app's folder (the web runtime can't load files from elsewhere, and the token
 # never reaches the web page or a picture URL).
@@ -120,13 +120,13 @@ def client_id():
 
 def key_ok(k):
     """Plex ids (ratingKey, library key) are numbers. Anything else from a server is
-    refused: these go into file names and into LG-Nyx's root shell commands."""
+    refused: these go into file names and into NYX's root shell commands."""
     return isinstance(k, (int, str)) and str(k).isdigit()
 
 
 def headers(token=None):
-    h = {'Accept': 'application/json', 'X-Plex-Product': 'LG-Nyx', 'X-Plex-Version': '1',
-         'X-Plex-Client-Identifier': client_id(), 'X-Plex-Platform': 'webOS', 'X-Plex-Device-Name': 'LG-Nyx ' + client_id()[-4:]}
+    h = {'Accept': 'application/json', 'X-Plex-Product': 'NYX', 'X-Plex-Version': '1',
+         'X-Plex-Client-Identifier': client_id(), 'X-Plex-Platform': 'webOS', 'X-Plex-Device-Name': 'NYX ' + client_id()[-4:]}
     if token:
         h['X-Plex-Token'] = token
     return h

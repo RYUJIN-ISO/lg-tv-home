@@ -8,9 +8,9 @@ pictures pan slowly. Optionally it replaces LG's screensaver.
 
 | | |
 |---|---|
-| Installer | **Picture Frame** (`FRAME`), part of LG-Nyx |
+| Installer | **Picture Frame** (`FRAME`), part of NYX |
 | Switch | Settings, **Features**, **Picture Frame** |
-| On the TV | `framesaver.py`, `keepawake.py`, `frameworker.js` in LG-Nyx's app folder; boot hook `/var/lib/webosbrew/init.d/87-frame-saver`; the Frame Overlay app `com.iso.frameoverlay` (a copy of LG-Nyx in an overlay window, see `apps/frame-overlay/README.md`) |
+| On the TV | `framesaver.py`, `keepawake.py`, `frameworker.js` in NYX's app folder; boot hook `/var/lib/webosbrew/init.d/87-frame-saver`; the Frame Overlay app `com.iso.frameoverlay` (a copy of NYX in an overlay window, see `apps/frame-overlay/README.md`) |
 | Removed by | unticking it in `install.sh` (stops the guard, removes the hook, turns LG's screensaver back on if the guard had turned it off) |
 
 ## Using it
@@ -32,7 +32,7 @@ Settings, **Features**, **Picture Frame** (below its On / Off switch):
 | Setting | What it does |
 |---|---|
 | **Start** | Starts it with the folder used last |
-| **Pictures** | The picture library ([Using LG-Nyx](../FEATURES.md#pictures)); the check mark is the folder the frame plays. OK on a picture inside a folder starts the frame there |
+| **Pictures** | The picture library ([Using NYX](../FEATURES.md#pictures)); the check mark is the folder the frame plays. OK on a picture inside a folder starts the frame there |
 | **Change every** | 1, 5, 15, 30 or 60 minutes (when more than one picture). Shuffled; pictures fade into each other |
 | **Motion** | **Pan** (default) glides across large pictures, see below. **Still** fills the screen with the picture's crop, or its centre |
 | **Brightness** | 20 to 100 % (default 60 %). Dims the picture, not the TV |
@@ -73,12 +73,12 @@ picture moved in visible steps). Dimming happens in the shader.
 its screensaver but starts it whatever they answer, about 3 s later. So:
 
 - `keepawake.py` (started through Homebrew's `exec` when the frame starts)
-  answers tvpowerd while LG-Nyx touches `/tmp/atvhome-awake.beat` every
+  answers tvpowerd while NYX touches `/tmp/atvhome-awake.beat` every
   minute, and quits when the heartbeat is older than 150 s, so it can never
-  block the screensaver for good. LG-Nyx also restarts surface-manager's
+  block the screensaver for good. NYX also restarts surface-manager's
   idle timer every minute.
 - `framesaver.py` (started by `init.d/87-frame-saver` 30 s after boot and by
-  LG-Nyx; one copy only) watches tvpowerd's power state. While a frame
+  NYX; one copy only) watches tvpowerd's power state. While a frame
   runs, it switches LG's screensaver off (`general.screenSaverEnabled`, which
   tvpowerd follows live) and back on afterwards; a marker file
   (`/var/lib/webosbrew/atvhome/screensaver-off-by-frame`) undoes that after a
@@ -93,7 +93,7 @@ its screensaver but starts it whatever they answer, about 3 s later. So:
 
 The frame ignores key codes 1536/1537 (the pointer showing or hiding, which
 webOS also sends when another window takes the focus) and waits 5 s before
-ending when LG-Nyx is hidden. LG's screensaver timer (3 minutes) can't be
+ending when NYX is hidden. LG's screensaver timer (3 minutes) can't be
 changed on the tested model.
 
 **Logs:** `/tmp/atvhome-saver.log` (the guard), `/tmp/atvhome-events.log`
@@ -103,7 +103,7 @@ changed on the tested model.
 Code: `apps/tv-home/modules/frame/`.
 
 **Over music.** Spotify and other music apps don't keep the TV awake, so
-LG's screensaver asks while they play. Launching LG-Nyx would push the music
+LG's screensaver asks while they play. Launching NYX would push the music
 app into the background, where it stops. So when `framesaver.py` sees
 something playing (`luna://com.webos.media/getForegroundAppInfo`,
 `playState: "playing"`) it launches the Frame Overlay app instead, and closes

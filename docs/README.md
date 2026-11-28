@@ -1,10 +1,10 @@
-# LG-Nyx documentation
+# NYX documentation
 
 **Getting started**
 
 - [Before you start](PREREQUISITES.md): rooting the TV, SSH with a key
 - [Installing](INSTALL.md): the checklist, presets, updating, changing modules, undo
-- [Using LG-Nyx](FEATURES.md): home screen, Settings, Look, Features, Organize Apps, pictures
+- [Using NYX](FEATURES.md): home screen, Settings, Look, Features, Organize Apps, pictures
 - [Troubleshooting](TROUBLESHOOTING.md): common problems, logs, reporting
 
 **Modules**: what each does, exactly what it changes on the TV, how it works
@@ -26,7 +26,7 @@
 
 - [How it works](HOW-IT-WORKS.md): where everything lives on the TV, boot scripts, replacing LG's home screen, the launcher, the installer
 - [Sharp logos](LOGOS.md): how logos are cut from the apps' splash screens, and fixing one
-- [Writing a module](../apps/tv-home/modules/README.md): the hooks LG-Nyx offers
+- [Writing a module](../apps/tv-home/modules/README.md): the hooks NYX offers
 - [AGENTS.md](../AGENTS.md): instructions for AI assistants installing it for someone
 
 **Tools** (run on the computer, `TV=<ssh host>` in front)

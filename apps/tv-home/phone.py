@@ -1,8 +1,8 @@
-# Pictures from a phone for LG-Nyx (run as root via exec).
+# Pictures from a phone for NYX (run as root via exec).
 #   python3 phone.py start <en|de>  start the upload server (or reuse the running
 #                                   one); print {url, qr} and return at once
 #   python3 phone.py list           print the pictures added in this session [names]
-#                                   (LG-Nyx itself reads cache/phone/added.json)
+#                                   (NYX itself reads cache/phone/added.json)
 #   python3 phone.py stop           stop the server
 #   python3 phone.py serve <lang>   the server itself (started by start)
 #
@@ -23,7 +23,7 @@ from library import LIB, THUMBS, PIC, MIN_FREE, free_bytes, path_of   # noqa: E4
 BUNDLED = os.path.join(APP, "wallpapers")
 ADDED = os.path.join(STAGE, "added.json")
 TAKEN = "taken.json"     # {file: ms} the phone read from EXIF (cache.js sorts by it)
-PRINTS = "prints.json"   # {file: fingerprint} (the phone's, or LG-Nyx's: usb.py fp)
+PRINTS = "prints.json"   # {file: fingerprint} (the phone's, or NYX's: usb.py fp)
 META = "meta.json"       # cache.js: {file: {a: added, t: taken}}
 
 
@@ -145,12 +145,12 @@ def qr_svg(text):
 
 
 TEXT = {
-    "en": {"title": "Pictures to LG-Nyx", "pick": "Choose pictures", "sub": "They go straight into All Pictures on the TV. When one looks like a picture already on the TV, that one is shown next to it and the new one is left out; tap to add it anyway.",
+    "en": {"title": "Pictures to NYX", "pick": "Choose pictures", "sub": "They go straight into All Pictures on the TV. When one looks like a picture already on the TV, that one is shown next to it and the new one is left out; tap to add it anyway.",
            "new": "New", "ontv": "On the TV", "same": "Same name on the TV", "send": "Add {0} to the TV", "none": "Nothing to add", "out": "Left out",
            "ready": "Ready", "sending": "Sending …", "sent": "Added", "failed": "Failed", "full": "The TV is full", "many": "Enough for one go: open From Phone on the TV again",
            "format": "This phone can't open this format (RAW?). Save it as JPEG first.",
            "leftout": "{0} left out (already on the TV)", "anyway": "Add anyway"},
-    "de": {"title": "Bilder an LG-Nyx", "pick": "Bilder wählen", "sub": "Sie kommen direkt in Alle Bilder am Fernseher. Sieht eins wie ein Bild am Fernseher aus, steht jenes daneben und das neue wird weggelassen; antippen, um es trotzdem hinzuzufügen.",
+    "de": {"title": "Bilder an NYX", "pick": "Bilder wählen", "sub": "Sie kommen direkt in Alle Bilder am Fernseher. Sieht eins wie ein Bild am Fernseher aus, steht jenes daneben und das neue wird weggelassen; antippen, um es trotzdem hinzuzufügen.",
            "new": "Neu", "ontv": "Am Fernseher", "same": "Gleicher Name am Fernseher", "send": "{0} zum Fernseher hinzufügen", "none": "Nichts hinzuzufügen", "out": "Weggelassen",
            "ready": "Bereit", "sending": "Wird gesendet …", "sent": "Hinzugefügt", "failed": "Fehlgeschlagen", "full": "Der Fernseher ist voll", "many": "Genug für einmal: Vom Handy am Fernseher neu öffnen",
            "format": "Dieses Format kann das Handy nicht öffnen (RAW?). Erst als JPEG speichern.",
@@ -255,7 +255,7 @@ function twins(it){
   same.slice(0,3).forEach(function(p){box.appendChild(tile(BASE+'/preview/'+encodeURIComponent(p.file),T.ontv+' · '+p.name));});
   if(same.length&&!it.seen&&!it.done){it.seen=true;it.out=true;it.auto=true;label(it,'out',T.out);update();}
 }
-// The same test as LG-Nyx's (samePhoto in app.js): fingerprints within 4
+// The same test as NYX's (samePhoto in app.js): fingerprints within 4
 // bits, or taken at the same second, but not at exactly midnight (a date from
 // a name without a time: a whole day of pictures) and, when both have
 // fingerprints, only if they look alike too (burst shots).
@@ -469,7 +469,7 @@ def serve(lang):
                     fn = "%s-%s.jpg" % (base, str(int(time.time() * 1000))[-5:])
                     while path_of(fn):
                         fn = "%s-%05d.jpg" % (base, secrets.randbelow(10 ** 5))
-                    tmp = os.path.join(LIB, "." + fn + ".part")   # LG-Nyx never lists half a file
+                    tmp = os.path.join(LIB, "." + fn + ".part")   # NYX never lists half a file
                     with open(tmp, "wb") as f:
                         f.write(data)
                     os.rename(tmp, os.path.join(LIB, fn))

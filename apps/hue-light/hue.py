@@ -1,4 +1,4 @@
-# Philips Hue for LG-Nyx (run as root via Homebrew Channel exec).
+# Philips Hue for NYX (run as root via Homebrew Channel exec).
 # Config: /var/lib/webosbrew/hue-scene.conf (KEY=VALUE lines, also read by
 # older scene.sh versions):
 #   BRIDGE, KEY      bridge address and API key
@@ -19,7 +19,7 @@ import json, os, re, ssl, sys, urllib.request
 
 CONF = "/var/lib/webosbrew/hue-scene.conf"
 MODE = "/var/lib/webosbrew/hue-scene.mode"
-SNAPSHOT_NAME = "LG-Nyx before"
+SNAPSHOT_NAME = "NYX before"
 CTX = ssl._create_unverified_context()   # the bridge uses a self-signed certificate
 
 
@@ -128,7 +128,7 @@ def onoff(c, path, args):
         call(c, "PUT", path, {"on": True, "bri": bri(args[1])})
 
 
-# What LG-Nyx may pass (it checks too): bridge ids, scene ids, brightness,
+# What NYX may pass (it checks too): bridge ids, scene ids, brightness,
 # on/off, key=value settings, a bridge's IP address or host name.
 ARG = re.compile(r"^[A-Za-z0-9._:-]+(=[A-Za-z0-9._:-]*)?$")
 HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$")

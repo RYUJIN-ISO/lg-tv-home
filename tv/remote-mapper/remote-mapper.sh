@@ -141,7 +141,7 @@ if cmd == "apply" or cmd == "reload":
     if not os.path.exists(D + "/remap.js"):
         sys.exit("remap.js missing")
     # Learn mode never outlives a reboot or a fresh apply (it is left on when
-    # LG-Nyx closes while learning).
+    # NYX closes while learning).
     if cmd == "apply" and read_map().get("learn"):
         m = read_map(); m["learn"] = False; write_map(m)
     guard_quick_settings()

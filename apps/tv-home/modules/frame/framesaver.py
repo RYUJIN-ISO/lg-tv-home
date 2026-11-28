@@ -1,5 +1,5 @@
 # Screensaver guard (run as root, in the background; started at boot by
-# init.d/87-frame-saver and by LG-Nyx itself). One copy only.
+# init.d/87-frame-saver and by NYX itself). One copy only.
 #
 # - tvpowerd asks registered clients before it starts LG's screensaver, but
 #   starts it whatever they answer. So the guard watches tvpowerd's power
@@ -72,7 +72,7 @@ def set_lg_saver(on):
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
 
 
-# When LG's screensaver covers LG-Nyx, the frame ends itself and removes the
+# When LG's screensaver covers NYX, the frame ends itself and removes the
 # heartbeat, so remember when the frame was last seen running. Also switches
 # LG's screensaver off while the frame runs (see the top).
 seen_running = 0
@@ -105,7 +105,7 @@ def frame_running():
 
 
 # Music (Spotify and the like) does not keep the TV awake, so LG's screensaver
-# asks while it plays. Launching LG-Nyx's frame would push the music app into
+# asks while it plays. Launching NYX's frame would push the music app into
 # the background, where it stops. So while something plays the frame runs in
 # the Frame Overlay app instead (an overlay window: the music app stays in
 # front and keeps playing). Without that app, LG's screensaver (an overlay
@@ -129,7 +129,7 @@ def saver_on():
         return False
 
 
-# The app on screen (not LG-Nyx, not the screensaver): ending a frame that
+# The app on screen (not NYX, not the screensaver): ending a frame that
 # replaced the screensaver goes back to it.
 current_app = ""
 OWN = ("com.iso.atvhome", OVERLAY, SAVER_APP, "")
@@ -259,7 +259,7 @@ def power_state():
                 luna(APPS + "launch", {"id": last_back})
             else:
                 luna(APPS + "launch", {"id": "com.iso.atvhome"})
-            log("handoff: woken by a key, back to " + (last_back or "LG-Nyx"))
+            log("handoff: woken by a key, back to " + (last_back or "NYX"))
             continue
         if state != "Screen Saver":
             continue

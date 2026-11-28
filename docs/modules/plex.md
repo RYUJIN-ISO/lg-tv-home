@@ -9,27 +9,27 @@ waiting for Plex to start.
 
 | | |
 |---|---|
-| Installer | **Plex** (`PLEX`), part of LG-Nyx |
+| Installer | **Plex** (`PLEX`), part of NYX |
 | Switch | Settings, **Features**, **Plex** |
-| On the TV | `plex.py`, `devtools.py` in LG-Nyx's app folder; the hidden helper app `com.iso.plexlink`; sign-in files in `/var/lib/webosbrew/atvhome/` (`plex-token`, `plex-server.json`, `plex-client-id`, root only) |
+| On the TV | `plex.py`, `devtools.py` in NYX's app folder; the hidden helper app `com.iso.plexlink`; sign-in files in `/var/lib/webosbrew/atvhome/` (`plex-token`, `plex-server.json`, `plex-client-id`, root only) |
 | Removed by | unticking it in `install.sh` (removes the helper app; the sign-in stays until you sign out) |
 
 For anyone with a Plex account that can use a Plex server (their own, or one
 someone shared with them). The Plex app from LG's store should be installed
-too; LG-Nyx falls back to it.
+too; NYX falls back to it.
 
 ## Using it
 
 - **Sign in:** Settings, **Features**, **Plex**, **Account** shows a code.
   Open **plex.tv/link** on a phone or computer and enter it; the rows appear
-  a few seconds later. Each TV signs in on its own and shows up as "LG-Nyx"
+  a few seconds later. Each TV signs in on its own and shows up as "NYX"
   in your Plex account's devices. Nobody copies a password or token.
 - **Continue Watching** sits above the apps, with a progress bar and the
   time left. **Up** from the first app row reaches it, **Left/Right** move
   along it, **OK** starts it where you stopped.
 - **New in your libraries** (off by default) shows unwatched new titles
   below the apps; **OK** opens the title's page in Plex.
-- The **Plex** tile opens Plex at once: LG-Nyx keeps it started in the
+- The **Plex** tile opens Plex at once: NYX keeps it started in the
   background (about 115 MB).
 
 Settings, **Features**, **Plex**:
@@ -41,7 +41,7 @@ Settings, **Features**, **Plex**:
 | **Show Continue Watching** | **Always**; **When Plex is selected**: the row fades in only while the Plex tile has the focus, like the Apple TV's top shelf (the Plex tile has to be in the first row); **On Up**: hidden until Up from the first row moves into it |
 | **Keep Plex ready** | Keeps Plex started in the background (on). Off frees the memory |
 | **Libraries** | Which libraries the rows show (all movie and show libraries by default) |
-| **Refresh now** | Fetches the rows now (otherwise every time LG-Nyx appears, at most once a minute) |
+| **Refresh now** | Fetches the rows now (otherwise every time NYX appears, at most once a minute) |
 
 ## How it works
 
@@ -50,7 +50,7 @@ Settings, **Features**, **Plex**:
 `/api/v2/pins/<id>` every 3 seconds until the code was entered; then the PIN
 carries a token for this TV. Each TV has its own random client id (made
 once, in `plex-client-id`), so every TV is its own device under the account,
-named "LG-Nyx" plus the id's last 4 characters, and can be removed there.
+named "NYX" plus the id's last 4 characters, and can be removed there.
 Next to the id the file keeps hashes of the TV's LAN and Wi-Fi addresses
 (never sent anywhere): when the data folder was copied from another TV, none
 matches, so the id is replaced and the copied sign-in dropped. Signing out
@@ -59,7 +59,7 @@ forgets the id too.
 The token is in `plex-token` (root only, mode 600); it never reaches the web
 page or a picture URL. Keys from the server (items, libraries) must be
 numbers, anything else is skipped, because they end up in file names and in
-LG-Nyx's root shell commands.
+NYX's root shell commands.
 
 **Finding the server.** `plex.tv/api/v2/resources` lists the servers the
 account can use: its own first, else one shared with it, direct connections
@@ -72,7 +72,7 @@ Continue Watching.
 `recentlyAdded` when that row is on), saves the pictures scaled by the server
 into the app's `cache/plex/`, and writes `cache/plex/rows.json`. The page
 shows that file at once, then runs `plex.py refresh` and swaps in its answer,
-every time LG-Nyx appears (at most once a minute), so what you just watched
+every time NYX appears (at most once a minute), so what you just watched
 is at the front.
 
 **Opening Plex at a title.** The store app (`cdp-30`) is a small encrypted
@@ -101,7 +101,7 @@ module that exports Plex's service container by its source text, not its
 number, and only after Plex has drawn its first screen (touching it earlier
 leaves a black screen).
 
-**Keeping Plex ready.** A few seconds after LG-Nyx is shown, `plex.py
+**Keeping Plex ready.** A few seconds after NYX is shown, `plex.py
 preload` launches plexlink with the app manager's `"preload": "full"` mode
 (started hidden), only when someone is signed in and it isn't running yet.
 App trimming never closes `com.iso.*` apps.

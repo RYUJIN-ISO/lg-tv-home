@@ -1,4 +1,4 @@
-// Picture Frame for LG-Nyx: the wallpapers full screen and dimmable, like a
+// Picture Frame for NYX: the wallpapers full screen and dimmable, like a
 // framed picture, as a card on the home screen and under Settings > Look.
 // Optionally it replaces LG's screensaver (framesaver.py, started at boot by
 // tv/init.d/87-frame-saver). keepawake.py holds LG's screensaver off while it
@@ -296,7 +296,7 @@
     // (Cropping straight from an <img> re-decodes the whole JPEG per strip on
     // the TV.) Without blob decoding a 2D canvas cuts the strips instead.
     // imageOrientation 'from-image': a photo with an EXIF rotation shows
-    // upright, as everywhere else in LG-Nyx (pictures from the phone and
+    // upright, as everywhere else in NYX (pictures from the phone and
     // USB are upright already; a file copied in directly may not be).
     var SH = 64, BM_OPTS = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'from-image' };
     var stats = { loads: 0, alloc: 0, upload: 0, slowLoading: 0, loadMs: 0, mode: '' };

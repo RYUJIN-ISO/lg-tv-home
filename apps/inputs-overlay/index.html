@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Inputs: the TV's inputs as a glass menu in an overlay window, over
      whatever is on screen (an HDMI device keeps playing behind it). Opened
-     by a remote button (LG-Nyx > Features > Inputs menu); the same button
+     by a remote button (NYX > Features > Inputs menu); the same button
      again, Back or choosing an input closes it. See docs/modules/inputs.md. -->
 <html>
 <head>
@@ -12,7 +12,7 @@
   /* Soft dimming of the picture behind, strongest around the panel. */
   #dim { position: absolute; inset: 0; opacity: 0; transition: opacity 180ms;
     background: radial-gradient(ellipse 1100px 800px at 1500px 300px, rgba(0,0,0,.38), rgba(0,0,0,.12)); }
-  /* Glass like LG-Nyx's Glass cards: translucent surface, thin light edge,
+  /* Glass like NYX's Glass cards: translucent surface, thin light edge,
      highlight on top. No backdrop blur: webOS composites each app's window
      (and HDMI video) separately, so a page can't blur what's behind.
      Top right, so the middle of the picture stays visible. */
@@ -70,7 +70,7 @@ function luna(uri, params, cb) {
 }
 function exec(command, cb) { luna('luna://org.webosbrew.hbchannel.service/exec', { command: command }, cb); }
 
-// LG-Nyx's language, and the app on screen behind this overlay.
+// NYX's language, and the app on screen behind this overlay.
 function loadContext() {
   exec("cat /var/lib/webosbrew/atvhome/config.json 2>/dev/null; echo '@@';" +
        " luna-send -n 1 -w 4000 luna://com.webos.applicationManager/getForegroundAppInfo '{}' < /dev/null", function (res) {

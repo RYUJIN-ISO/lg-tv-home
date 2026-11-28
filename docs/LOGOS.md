@@ -1,10 +1,10 @@
 # Sharp logos
 
 LG gives the launcher app icons of at most 192 px, which look soft on a 4K
-screen. LG-Nyx fixes that by itself:
+screen. NYX fixes that by itself:
 
 - **Automatic.** Most apps show their logo large on their splash screen (the
-  picture while they start, 1920x1080). LG-Nyx cuts the logo out once, when
+  picture while they start, 1920x1080). NYX cuts the logo out once, when
   it has sat still for a few seconds, and uses it instead of the icon. The
   result is kept in `/var/lib/webosbrew/atvhome/autotiles/<appId>.<size-time>.png`;
   when an app update brings a new splash, it is cut again. Apps whose splash
@@ -19,7 +19,7 @@ screen. LG-Nyx fixes that by itself:
 
 1. Find the app's ID:
    `ssh <tv> "luna-send -n 1 luna://com.webos.applicationManager/listApps '{}' < /dev/null" | grep -o '"id":"[^"]*"'`
-2. Let LG-Nyx cut it again: `ssh <tv> "rm /var/lib/webosbrew/atvhome/autotiles/<appId>.*"`,
+2. Let NYX cut it again: `ssh <tv> "rm /var/lib/webosbrew/atvhome/autotiles/<appId>.*"`,
    then press Home and leave the remote alone for a few seconds. (An app
    tried in the last two minutes waits until those are over.)
 3. Still wrong, or the app has no logo in its splash: make a 640x384 PNG (the
@@ -29,7 +29,7 @@ screen. LG-Nyx fixes that by itself:
 
 ## How it works
 
-LG's launch points carry icons of at most 192 px; the TV draws LG-Nyx at
+LG's launch points carry icons of at most 192 px; the TV draws NYX at
 devicePixelRatio 2, so a 192 px icon is stretched to 384 px. Most apps'
 `splashBackground` (from `listApps`) is a 1920x1080 picture with the logo
 large in the middle.
@@ -53,7 +53,7 @@ large in the middle.
    and sent as raw RGBA pixels, base64 in parts (each exec argument stays
    under 128 KiB). `autotile.py` writes the PNG with Python's zlib and
    removes older versions of the same app. (Not the browser's own PNG: the
-   TV's `toDataURL` sometimes writes broken rows.) Then LG-Nyx reloads.
+   TV's `toDataURL` sometimes writes broken rows.) Then NYX reloads.
 
 On a card the logo stands on the colour of the icon's background (Colour
 cards), drawn white if it has about the card's own colour; Glass cards tint
