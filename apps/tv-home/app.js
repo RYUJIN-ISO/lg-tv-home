@@ -260,7 +260,7 @@ var STRINGS = {
     libHint: '{ok} open · {hold} options', wpUseHint: '{ok} wallpaper · {hold} ★, crop, folders',
     usbHint: '{ok} crop and add',
     fromPhone: 'From Phone …', phoneStarting: 'Getting ready …', phoneFailed: 'The phone connection could not start.',
-    phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …',
+    phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …', phoneClosed: 'Closed after 30 minutes without the phone. Open From Phone again for a new code.',
     crop: 'Crop', cropSet: 'Set', inFolders: 'In folders', noFolders: 'No folders yet',
     allPictures: 'All pictures', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
     deleteFolder: 'Delete Folder', deleteFolderQ: 'Delete folder?', deleteFolderSub: 'The pictures stay.',
@@ -309,7 +309,7 @@ var STRINGS = {
     libHint: '{ok} öffnen · {hold} Optionen', wpUseHint: '{ok} Hintergrund · {hold} ★, Ausschnitt, Ordner',
     usbHint: '{ok} zuschneiden und hinzufügen',
     fromPhone: 'Vom Handy …', phoneStarting: 'Wird vorbereitet …', phoneFailed: 'Die Verbindung zum Handy konnte nicht starten.',
-    phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …',
+    phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …', phoneClosed: 'Nach 30 Minuten ohne Handy geschlossen. Vom Handy neu öffnen für einen neuen Code.',
     crop: 'Ausschnitt', cropSet: 'Gesetzt', inFolders: 'In Ordnern', noFolders: 'Noch keine Ordner',
     allPictures: 'Alle Bilder', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
     deleteFolder: 'Ordner löschen', deleteFolderQ: 'Ordner löschen?', deleteFolderSub: 'Die Bilder bleiben.',
@@ -3136,7 +3136,7 @@ function chooseUsbPicture(mode) {
 // out) and sends the rest straight into the library, uncropped. Here the
 // pictures added in this session show up (checked every 2 s) like in All
 // Pictures: OK uses one, hold OK has its options (crop, folders …). The
-// server stops by itself after 15 minutes without a request.
+// server runs while this screen is open and stops when it closes.
 var PHONE_PY = 'python3 ' + APP_DIR + 'phone.py';
 
 function choosePhonePicture(mode) {
@@ -3199,7 +3199,21 @@ function choosePhonePicture(mode) {
       x.send();
     }
     var timer = setInterval(poll, 2000);
-    view.onClose = function () { clearInterval(timer); };
+    // The phone page stays reachable while this screen is open (a touch every
+    // 20 s, see phone.py) and closes with it.
+    // After 30 minutes without the phone it closes anyway: then the screen says so.
+    function keepAlive() {
+      exec('touch /tmp/atvhome-phone.alive; [ -f /tmp/atvhome-phone.json ] && echo up', function (r) {
+        if (stack.indexOf(view) < 0 || /up/.test(r.stdoutString || '')) return;
+        clearInterval(alive);
+        el.classList.add('closed');
+        el.querySelector('.phoneEmpty').textContent = t('phoneClosed');
+        el.classList.add('waiting');
+      });
+    }
+    var alive = setInterval(keepAlive, 20000);
+    keepAlive();
+    view.onClose = function () { clearInterval(timer); clearInterval(alive); exec(PHONE_PY + ' stop'); };
     view.refresh = function () { shown = ''; show(); };
     el.classList.add('waiting');
     push(view);

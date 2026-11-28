@@ -203,8 +203,11 @@ same picture library: the same folders, the same crops, the same screens.
   them. They go straight into All Pictures, uncropped (crop them later, hold
   OK on a picture), and show up next to the code. The phone sends them
   already turned upright and scaled to about 18 megapixels, as JPEG: anything the phone can show (JPG, PNG, HEIC, WebP …) works; RAW files (DNG, CR2, NEF …) don't, save them as JPEG first. The phone's
-  page only opens with the code's random address, and the TV stops listening
-  15 minutes after the last request. Refused when less than 150 MB would be left on the TV.
+  page only opens with the code's random address, and only for the first phone
+  that opens it (anyone scanning the code after that is refused). The TV listens
+  only while the From Phone screen (the QR code) is open: leaving it closes the
+  connection, and so do 30 minutes without the phone (the screen then says so)
+  or the TV turning off (within 90 s). Refused when less than 150 MB would be left on the TV.
 
   <img src="images/from-phone.jpg" alt="From Phone (QR code and address blurred here)" width="720">
 
