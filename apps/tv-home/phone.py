@@ -560,6 +560,8 @@ def serve(lang, token=None):
     born = time.time()
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
     try:
+        with open(ALIVE, "a"):          # a fresh start: an old heartbeat must not end it at once
+            os.utime(ALIVE, None)
         def screen_open():
             try:
                 return time.time() - os.path.getmtime(ALIVE) < GONE
@@ -590,7 +592,7 @@ def start(lang, token=None):
             pass
         subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve", lang] + ([token] if token else []), start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(50):
+        for _ in range(150):           # up to 15 s: the QR code takes a few seconds on a busy TV
             time.sleep(0.1)
             st = running()
             if st:
