@@ -84,8 +84,22 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
   an input's card when a device is plugged in).
 - **Previews**: `wallpapers/thumbs/<name>` (640x360) is used on picture
   cards when it exists, so a grid never decodes every full-size picture.
+  A picture grid only builds its cards again when something on them changed
+  (`sig` in `Grid`): every menu closing over a grid refreshes it, and 72
+  cards take about 180 ms on the TV.
+- **Screen copies**: the TV's decoder refuses full-size pictures in the
+  background (`img.decode()`), so drawing one stalls the page. Each picture
+  gets a copy that fits 3840x2160 (`makeScreens` in `app.js`, one at a time
+  while TV Home sits still), stored as
+  `/media/developer/atvhome-screens/<file>.<size-mtime>.<w>x<h>.jpg` on the app
+  partition (several GB free; `/var` has under 1 GB) and hard-linked into
+  `cache/` by `cache.js` (the web runtime follows no symlinks out of the app
+  folder, and a reinstall wipes `cache/`). The gallery uses it, the wallpaper
+  when it is big enough for the crop. A turned or cut picture has a new
+  size-mtime and gets a new copy; deleted pictures' copies go.
 - **Config**: `/var/lib/webosbrew/atvhome/config.json`, written by `config.sh`
-  (base64 through exec): `{language, wallpaper, clock, cards, order[],
+  (base64 through exec, each save through its own temp file; TV Home checks
+  for its "saved", tries once more and otherwise says so): `{language, wallpaper, clock, cards, order[],
   folders{}, hidden[], added[], modules{}, ...}` plus each module's own keys
   (`frame`, `plex`, `avrButton`). Keys TV Home doesn't know are kept, so a
   module's settings survive while it is off or not installed. Apps LG shows are on the home screen unless they are in

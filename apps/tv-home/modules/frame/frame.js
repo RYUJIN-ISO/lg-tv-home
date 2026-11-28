@@ -295,7 +295,10 @@
     // (createImageBitmap); strips are then cheap crops of that decoded copy.
     // (Cropping straight from an <img> re-decodes the whole JPEG per strip on
     // the TV.) Without blob decoding a 2D canvas cuts the strips instead.
-    var SH = 64, BM_OPTS = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' };
+    // imageOrientation 'from-image': a photo with an EXIF rotation shows
+    // upright, as everywhere else in TV Home (pictures from the phone and
+    // USB are upright already; a file copied in directly may not be).
+    var SH = 64, BM_OPTS = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'from-image' };
     var stats = { loads: 0, alloc: 0, upload: 0, slowLoading: 0, loadMs: 0, mode: '' };
 
     function fetchBlob(url, done) {
@@ -405,7 +408,7 @@
           (function (i) {
             if (!full) { parts[i] = 'canvas'; return; }
             var sy = Math.floor(i * SH / s), sh = Math.min(nh - sy, Math.ceil(rows(i) / s));
-            var opts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' };
+            var opts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'from-image' };
             if (s < 1) { opts.resizeWidth = w; opts.resizeHeight = rows(i); opts.resizeQuality = 'medium'; }
             createImageBitmap(full, 0, sy, nw, sh, opts).then(function (bm) { parts[i] = bm; }, function () { parts[i] = 'canvas'; });
           })(asked++);

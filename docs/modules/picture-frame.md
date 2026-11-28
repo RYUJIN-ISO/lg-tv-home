@@ -83,6 +83,9 @@ its screensaver but starts it whatever they answer, about 3 s later. So:
   tvpowerd follows live) and back on afterwards; a marker file
   (`/var/lib/webosbrew/atvhome/screensaver-off-by-frame`) undoes that after a
   crash or power cut, and a screensaver you switched off yourself stays off.
+  Its three LG subscriptions (power state, screensaver requests, the app on
+  screen) are made again when one ends (an LG service restarting), after 2 s
+  up to a minute; each time is logged.
 - **Instead of Screensaver** (`frame.saver` in the config): on "Screen Saver"
   the guard starts the frame behind LG's screensaver and closes LG's after
   10 s, so the frame is already there. A key in those 10 s ends the hidden

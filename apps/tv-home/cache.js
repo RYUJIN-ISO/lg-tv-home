@@ -65,8 +65,13 @@ try { appList = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).apps || [];
 
 var AUTO = path.join(DATA, 'autotiles');
 var logos = {};
+// Only apps that can show up: visible ones and those with a launch point
+// (LG's hidden system apps never do; their splashes were copied for nothing).
+var showable = {};
+(data.launchPoints || []).forEach(function (lp) { showable[lp.id] = true; });
+appList.forEach(function (a) { if (a.visible) showable[a.id] = true; });
 appList.forEach(function (a) {
-  if (!a.splashBackground || tiles[a.id]) return;
+  if (!a.splashBackground || tiles[a.id] || !showable[a.id]) return;
   var src = a.splashBackground;
   if (src.charAt(0) !== '/') src = path.join(a.folderPath || '', src);
   var st;
@@ -110,15 +115,42 @@ try {
   });
 } catch (e) {}
 
-// Wallpapers: bundled + user ones. `orig` = full-size original kept for
-// re-cropping (data dir wallpapers/originals/<same base name>.*). URLs carry
-// ?v=<mtime> so a re-cropped file isn't shown from the web view's cache.
+// Wallpapers: bundled + user ones. URLs carry ?v=<mtime> so a re-cropped
+// file isn't shown from the web view's cache.
 function ver(p) { try { return '?v=' + Math.floor(fs.statSync(p).mtime.getTime() / 1000); } catch (e) { return ''; } }
-var ORIG = path.join(DATA, 'wallpapers', 'originals');
-var originals = {};
-list(ORIG).forEach(function (f) {
-  try { originals[f.replace(/\.[a-z]+$/i, '')] = copy(path.join(ORIG, f), path.join(CACHE, 'orig-' + f)) + ver(path.join(ORIG, f)); } catch (e) {}
-});
+// Screen-size copies (see SCREENS in usb.py): <file>.<sig>.<w>x<h>.jpg, hard
+// linked into cache/ as scr-<file>.jpg -> `screen` (+ screenW/H); .none: the
+// picture needs none. Neither: `scrSig` for the page to make one. Copies of
+// pictures that are gone or changed are dropped.
+var SCREENS = '/media/developer/atvhome-screens';
+var screens = {};
+try {
+  fs.readdirSync(SCREENS).forEach(function (f) {
+    var m = /^(.+)\.([0-9]+-[0-9]+)\.(?:([0-9]+)x([0-9]+)\.jpg|none)$/.exec(f);
+    if (m) screens[m[1]] = { sig: m[2], file: f, w: +m[3] || 0, h: +m[4] || 0 };
+    else if (/\.part$/.test(f)) try { fs.unlinkSync(path.join(SCREENS, f)); } catch (e) {}
+  });
+} catch (e) {}
+function screenOf(f, st) {
+  var sig = st.size + '-' + Math.floor(st.mtime.getTime() / 1000), s = screens[f];
+  if (s) delete screens[f];                          // (what is left over at the end goes)
+  if (!s || s.sig !== sig) {
+    if (s) try { fs.unlinkSync(path.join(SCREENS, s.file)); } catch (e) {}
+    return { scrSig: sig };
+  }
+  if (!s.w) return {};
+  var src = path.join(SCREENS, s.file), dst = path.join(CACHE, 'scr-' + f + '.jpg');
+  try {
+    var a = fs.statSync(src), b = null;
+    try { b = fs.statSync(dst); } catch (e) {}
+    if (!b || b.ino !== a.ino) {
+      try { fs.unlinkSync(dst); } catch (e) {}
+      try { fs.linkSync(src, dst); } catch (e) { fs.writeFileSync(dst, fs.readFileSync(src)); }
+    }
+  } catch (e) { return { scrSig: sig }; }
+  keep[path.basename(dst)] = true;
+  return { screen: 'cache/scr-' + f + '.jpg?v=' + sig, screenW: s.w, screenH: s.h };
+}
 // Small previews for the pickers (wallpapers/thumbs/<same name>), so a grid
 // of cards doesn't decode every full-size picture.
 var THUMBS = path.join(DATA, 'wallpapers', 'thumbs');
@@ -194,11 +226,18 @@ list(path.join(DATA, 'wallpapers')).forEach(function (f) {
   try {
     var src = path.join(DATA, 'wallpapers', f), d = { added: 0, taken: 0 };
     try { d = dates(src, f); } catch (e) {}
-    wallpapers.push({ name: f, url: copy(src, path.join(CACHE, 'wp-' + f)) + ver(src),
-                      orig: originals[f.replace(/\.[a-z]+$/i, '')] || '', thumb: thumbs[f] || '',
-                      added: d.added, taken: d.taken, fp: prints[f] || '' });
+    var w = { name: f, url: copy(src, path.join(CACHE, 'wp-' + f)) + ver(src), thumb: thumbs[f] || '',
+              added: d.added, taken: d.taken, fp: prints[f] || '' };
+    var sc = screenOf(f, fs.statSync(src));
+    for (var k in sc) w[k] = sc[k];
+    wallpapers.push(w);
   } catch (e) {}
 });
+if (wallpapers.some(function (w) { return !w.bundled; })) {   // (not when the library couldn't be read)
+  Object.keys(screens).forEach(function (f) {
+    try { fs.unlinkSync(path.join(SCREENS, screens[f].file)); } catch (e) {}
+  });
+}
 if (metaChanged || Object.keys(meta).length !== Object.keys(metaOut).length) {
   try { fs.writeFileSync(META + '.tmp', JSON.stringify(metaOut)); fs.renameSync(META + '.tmp', META); } catch (e) {}
 }

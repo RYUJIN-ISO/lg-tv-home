@@ -49,7 +49,8 @@ splash screens by itself: [Sharp logos](LOGOS.md).
 | Setting | What it does |
 |---|---|
 | **Wallpaper** | The picture behind the home screen ([Pictures](#pictures)) |
-| **Rotate Wallpaper** | **Off** (default) or **On**: a new wallpaper every 15 minutes, from Favourites when it holds two or more pictures, otherwise from all pictures. It changes while the home screen is on, or when it comes back after an app; never while a menu is open. Choosing a wallpaper by hand starts the 15 minutes again |
+| **Rotate Wallpaper** | **Off** (default) or **On**: a new wallpaper at a set interval, from Favourites when it holds two or more pictures, otherwise from all pictures. It changes while the home screen is on, or when it comes back after an app; never while a menu is open. Choosing a wallpaper by hand starts the interval again |
+| **Change every** | With Rotate Wallpaper on: **5**, **15** (default), **30** or **60** minutes |
 | **App cards** | **Glass** (default): dark glass cards like the top-left buttons, the logo on it in the brand's colour (white logos take the brand colour, lightened to read well; logos with their own colours keep them). **Colour**: each card in the app's brand colour |
 | **Row spacing** | **Compact**, **Even** (default, the same as between the columns), **Roomy**, **Wide** |
 | **Selected app** | What marks the focused app: **Bar** (default), a slim bar under it; **Name**; **Nothing** |
@@ -110,29 +111,35 @@ same picture library: the same folders, the same crops, the same screens.
   **Favourites** (right after All pictures) is built in: it holds the
   pictures marked ★, can be the frame's pictures, and can't be renamed or
   deleted.
-  **OK** opens a folder. **Hold OK** on a folder: **Choose Pictures** (OK puts
-  a picture in or takes it out), **Rename**, **Delete Folder** (the pictures
-  stay). A picture can be in several folders.
+  **OK** opens a folder. **Hold OK** on a folder: **View in Gallery** (from
+  its first picture), **Choose Pictures** (OK puts a picture in or takes it
+  out), **Rename**, **Delete Folder** (asks first, with **Cancel** selected;
+  the pictures stay). On All pictures it offers View in Gallery. A picture
+  can be in several folders.
 - **Inside a folder**, OK does what the menu is for: from Wallpaper it sets
   the picture as the wallpaper (check mark), from Picture Frame it starts the
   frame with that folder, beginning at that picture.
 
   <img src="images/all-pictures.jpg" alt="All pictures with the sort button" width="720">
 
-- **⇅ in All pictures** (Up from the top row, left of the i): sort by
+- **⇅ in every folder** (Up from the top row, left of the i): sort by
   **Name** (A–Z), **Uploaded** (when it came to the TV, newest first) or
   **Date taken** (from the photo's EXIF or a date in its file name, newest
   first; pictures without one go last). From Phone reads the date on the
-  phone before it scales the picture, so it isn't lost. Folders keep their order.
+  phone before it scales the picture, so it isn't lost. One order for all
+  folders (the frame shuffles anyway).
   Under **Filter**, **Duplicates only** shows just the pictures that look
-  like another one in the library (the same test as From Phone, below), each
+  like another one in the folder (the same test as From Phone, below), each
   group side by side, so you can delete the extra copy (hold OK).
+- **Titles**: a picture named only by a number (Android's picker sends most
+  photos as `1000094801`) shows the date it was taken instead, when known.
 
   <img src="images/sort-menu.jpg" alt="Sort and filter menu" width="350"> <img src="images/duplicates.jpg" alt="Duplicates only" width="350">
 
 - **Hold OK on a picture**: **View in Gallery**, **Favourite** (☆/★), **Crop**, which **folders** it is in, and
-  **Delete Picture** (asks first; removes it from the TV and all folders;
-  not offered for the pictures that come with the app).
+  **Delete Picture** (asks first, with **Cancel** selected, so a quick OK
+  after the hold can't delete; removes it from the TV and all folders; not
+  offered for the pictures that come with the app).
 
   <img src="images/picture-options.jpg" alt="Hold OK on a picture" width="720">
 
@@ -140,8 +147,12 @@ same picture library: the same folders, the same crops, the same screens.
   you came from (same order) as a row of previews at the bottom. **Left** /
   **Right** go through them, **Down** slides the row out of sight and **Up**
   brings it back (OK toggles it too), **hold OK** opens
-  the picture's options (crop, delete, favourite …), **Back** closes. The
-  preview shows at once; the full picture follows when you rest on one.
+  the picture's options (crop, delete, favourite …), **Back** closes. The keys
+  show at the top for a moment when it opens. The preview shows at once; the
+  sharp picture follows when you rest on one. It is a copy at the screen's own
+  size (3840×2160), which TV Home makes once per picture in the background
+  while the home screen sits still (a few seconds each); until a picture has
+  one, the whole picture is used.
 
   <img src="images/gallery.jpg" alt="Gallery" width="720">
 
@@ -164,10 +175,14 @@ same picture library: the same folders, the same crops, the same screens.
   shows them under **New**. A picture that looks like one already on the TV
   shows that TV picture beside it and starts left out, so you can see
   whether it is the same; tap a picture to add it or leave it out, then
-  **Add … to the TV**. "Looks like" = the same name (ignoring the -12345
-  imports add), the same fingerprint (a 64-bit sketch of the picture; the
-  phone makes it, the TV makes its own once, in the background, the first
-  time the picture library opens) or taken at the same second. Android's
+  **Add … to the TV**. A line above that button counts the pictures left out
+  this way ("3 left out (already on the TV)") with **Add anyway** for all of
+  them. "Looks like" = the same name (ignoring the -12345 imports add), the
+  same fingerprint (a 64-bit sketch of the picture; the phone makes it, the TV
+  makes its own once, in the background, the first time the picture library
+  opens) or taken at the same second (not a date without a time, which a
+  name like `IMG-20230222-WA0001` gives a whole day of pictures, and not two
+  pictures whose fingerprints differ: burst shots share the second). Android's
   picker sends most photos with a number as their name, so names alone miss
   them. They go straight into All Pictures, uncropped (crop them later, hold
   OK on a picture), and show up next to the code. The phone sends them
@@ -180,7 +195,7 @@ same picture library: the same folders, the same crops, the same screens.
 - **From USB** shows the pictures (JPG, PNG) on a USB stick. OK opens the crop
   screen; **OK** in the frame adds the whole picture (scaled down to about 18 megapixels
   when it is bigger) with its crop and a preview. From Wallpaper it also
-  becomes the wallpaper.
+  becomes the wallpaper. Refused when less than 150 MB would be left on the TV.
 
 **Museum prints** (installer checklist, or copy `prints/` from the repo): 16
 public-domain paintings by Monet, Turner, Henri-Edmond Cross and Twachtman,

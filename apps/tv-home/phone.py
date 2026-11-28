@@ -2,6 +2,7 @@
 #   python3 phone.py start <en|de>  start the upload server (or reuse the running
 #                                   one); print {url, qr} and return at once
 #   python3 phone.py list           print the pictures added in this session [names]
+#                                   (TV Home itself reads cache/phone/added.json)
 #   python3 phone.py stop           stop the server
 #   python3 phone.py serve <lang>   the server itself (started by start)
 #
@@ -13,7 +14,6 @@
 # Only the random token in the address lets a phone in; the server stops by
 # itself after IDLE seconds without a request and after at most LIFE seconds.
 import hmac, json, os, re, secrets, signal, socket, struct, subprocess, sys, time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP = os.path.dirname(os.path.abspath(__file__))
 STAGE = os.path.join(APP, "cache", "phone")          # qr.svg + added.json
@@ -164,17 +164,19 @@ TEXT = {
     "en": {"title": "Pictures to TV Home", "pick": "Choose pictures", "sub": "They go straight into All Pictures on the TV. When one looks like a picture already on the TV, that one is shown next to it and the new one is left out; tap to add it anyway.",
            "new": "New", "ontv": "On the TV", "same": "Same name on the TV", "send": "Add {0} to the TV", "none": "Nothing to add", "out": "Left out",
            "ready": "Ready", "sending": "Sending …", "sent": "Added", "failed": "Failed", "full": "The TV is full", "many": "Enough for one go: open From Phone on the TV again",
-           "format": "This phone can't open this format (RAW?). Save it as JPEG first."},
+           "format": "This phone can't open this format (RAW?). Save it as JPEG first.",
+           "leftout": "{0} left out (already on the TV)", "anyway": "Add anyway"},
     "de": {"title": "Bilder an TV Home", "pick": "Bilder wählen", "sub": "Sie kommen direkt in Alle Bilder am Fernseher. Sieht eins wie ein Bild am Fernseher aus, steht jenes daneben und das neue wird weggelassen; antippen, um es trotzdem hinzuzufügen.",
            "new": "Neu", "ontv": "Am Fernseher", "same": "Gleicher Name am Fernseher", "send": "{0} zum Fernseher hinzufügen", "none": "Nichts hinzuzufügen", "out": "Weggelassen",
            "ready": "Bereit", "sending": "Wird gesendet …", "sent": "Hinzugefügt", "failed": "Fehlgeschlagen", "full": "Der Fernseher ist voll", "many": "Genug für einmal: Vom Handy am Fernseher neu öffnen",
-           "format": "Dieses Format kann das Handy nicht öffnen (RAW?). Erst als JPEG speichern."},
+           "format": "Dieses Format kann das Handy nicht öffnen (RAW?). Erst als JPEG speichern.",
+           "leftout": "{0} weggelassen (schon am Fernseher)", "anyway": "Trotzdem hinzufügen"},
 }
 
 PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>%(title)s</title>
 <style>
-body{margin:0;background:#0d0d0f;color:#fff;font:17px -apple-system,system-ui,sans-serif;padding:32px 20px 120px}
+body{margin:0;background:#0d0d0f;color:#fff;font:17px -apple-system,system-ui,sans-serif;padding:32px 20px 180px}
 h1{font-size:26px;margin:0 0 8px}p{color:#aaa;margin:0 0 28px}
 h2{font-size:15px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.04em;margin:28px 0 10px}
 h2 b{color:#666;font-weight:600}
@@ -182,6 +184,9 @@ h2 b{color:#666;font-weight:600}
 label.btn{background:#fff;color:#000}input{display:none}
 #send{position:fixed;left:20px;right:20px;bottom:24px;width:auto;background:#0a84ff;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.6)}
 #send:disabled{background:#333;color:#888}#send.hide{display:none}
+#sum{position:fixed;left:20px;right:20px;bottom:92px;display:none;align-items:center;justify-content:space-between;gap:12px;
+  background:#1c1c1f;border-radius:12px;padding:10px 14px;color:#ff9f0a;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#sum.has{display:flex}#sum button{border:0;background:none;color:#0a84ff;font:inherit;font-weight:600;padding:6px 0;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
 .row{display:flex;gap:10px;align-items:stretch;padding:10px 0;border-bottom:1px solid #222;cursor:pointer}
 .row>.pic{flex:1}.row .tvs{flex:1;display:flex;flex-direction:column;gap:6px}
@@ -197,6 +202,7 @@ label.btn{background:#fff;color:#000}input{display:none}
 </style></head><body><h1>%(title)s</h1><p>%(sub)s</p>
 <label class="btn">%(pick)s<input type="file" accept="image/*" multiple></label>
 <div id="new"><h2>%(new)s</h2><div class="rows"></div></div>
+<div id="sum"><span></span><button></button></div>
 <button id="send" class="btn hide" disabled></button>
 <script>
 var T=%(json)s, MAX=18e6, BASE=location.pathname.replace(/\\/$/,''), items=[], busy=false, tv=null;
@@ -205,8 +211,13 @@ function tile(src,name){var d=document.createElement('div');d.className='pic';d.
   d.querySelector('img').src=src;d.querySelector('i').textContent=name;return d;}
 function label(it,c,t){it.el.className='pic'+(c?' '+c:'');it.el.querySelector('i').textContent=t;}
 function sendable(){return items.filter(function(it){return !it.out&&!it.done;});}
+// Left out because the TV has it (it.auto): counted above the button, which
+// adds them all anyway. A picture tapped by hand is no longer counted.
+function autoOut(){return items.filter(function(it){return it.out&&it.auto&&!it.done&&!it.bad;});}
 function update(){
-  var n=sendable().length,b=$('#send');
+  var n=sendable().length,b=$('#send'),a=autoOut();
+  $('#sum').classList.toggle('has',a.length>0&&!busy);
+  $('#sum span').textContent=T.leftout.replace('{0}',a.length);
   $('#new').classList.toggle('has',items.length>0);
   b.classList.toggle('hide',!items.length);b.disabled=busy||!n;
   b.textContent=busy?T.sending:(n?T.send.replace('{0}',n):T.none);
@@ -254,11 +265,20 @@ function fpDistance(a, b) {
 // then starts left out.
 function twins(it){
   var box=it.row.querySelector('.tvs'),same=(tv||[]).filter(function(p){
-    return p.key===key(it.name)||(it.fp&&p.fp&&fpDistance(it.fp,p.fp)<=4)||(it.taken&&p.taken===it.taken);
+    return p.key===key(it.name)||samePhoto(it,p);
   });
   box.innerHTML='';
   same.slice(0,3).forEach(function(p){box.appendChild(tile(BASE+'/preview/'+encodeURIComponent(p.file),T.ontv+' · '+p.name));});
-  if(same.length&&!it.seen&&!it.done){it.seen=true;it.out=true;label(it,'out',T.out);update();}
+  if(same.length&&!it.seen&&!it.done){it.seen=true;it.out=true;it.auto=true;label(it,'out',T.out);update();}
+}
+// The same test as TV Home's (samePhoto in app.js): fingerprints within 4
+// bits, or taken at the same second, but not at exactly midnight (a date from
+// a name without a time: a whole day of pictures) and, when both have
+// fingerprints, only if they look alike too (burst shots).
+function samePhoto(a,b){
+  var fp=a.fp&&b.fp?fpDistance(a.fp,b.fp):-1;
+  if(fp>=0&&fp<=4)return true;
+  return !!(a.taken&&a.taken===b.taken&&a.taken%%86400000&&(fp<0||fp<=12));
 }
 // Picked: decoded once, one at a time, for its preview, fingerprint and date.
 var checking=Promise.resolve();
@@ -283,10 +303,15 @@ $('input').onchange=function(e){
     it.el=tile(it.url,it.name);label(it,'',T.ready);
     it.row=document.createElement('div');it.row.className='row';it.row.appendChild(it.el);
     it.row.insertAdjacentHTML('beforeend','<div class="tvs"></div>');
-    it.row.onclick=function(){if(busy||it.done||it.bad)return;it.out=!it.out;label(it,it.out?'out':'',it.out?T.out:T.ready);update();};
+    it.row.onclick=function(){if(busy||it.done||it.bad)return;it.out=!it.out;it.auto=false;label(it,it.out?'out':'',it.out?T.out:T.ready);update();};
     $('.rows').appendChild(it.row);items.push(it);twins(it);check(it);
   });
   e.target.value='';update();
+};
+$('#sum button').textContent=T.anyway;
+$('#sum button').onclick=function(){
+  if(busy)return;
+  autoOut().forEach(function(it){it.out=false;it.auto=false;label(it,'',T.ready);});update();
 };
 $('#send').onclick=function(){
   var todo=sendable();if(!todo.length||busy)return;busy=true;update();
@@ -370,7 +395,9 @@ loadTv();
 
 
 def serve(lang):
+    # (only the server needs these: start, list and stop stay quick)
     import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     os.makedirs(STAGE, exist_ok=True)
     os.makedirs(WALLS, exist_ok=True)
     lock = threading.Lock()

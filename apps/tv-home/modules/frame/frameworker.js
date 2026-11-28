@@ -17,7 +17,7 @@ self.onmessage = function (e) {
     self.postMessage({ id: d.id, type: 'fail' });
     return;
   }
-  createImageBitmap(d.blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' })
+  createImageBitmap(d.blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'from-image' })
     .then(function (bm) {
       var nw = bm.width, nh = bm.height, s = texScale(nw, nh, d.W, d.H, d.cw, d.maxTex);
       var w = Math.floor(nw * s), h = Math.floor(nh * s);
