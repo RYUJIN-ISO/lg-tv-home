@@ -93,7 +93,7 @@ The cards at the end of the grid:
   OK switches it, Back is done.
 - **New Folder**: give it a name, then tick its apps the same way.
 - **Uninstall Apps**: OK marks apps (red bin), Back asks once for all of
-  them. Homebrew Channel and the lg-tv-home apps are never offered, because
+  them. Homebrew Channel and the lg-nyx apps are never offered, because
   removing Homebrew would lose root.
 - **Reset Layout**: folders, order and the app selection go back to LG's.
 

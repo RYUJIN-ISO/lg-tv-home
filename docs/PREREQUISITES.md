@@ -1,6 +1,6 @@
 # Before you start: a rooted TV with SSH
 
-lg-tv-home needs root access on the TV. The usual way on webOS 22 to 25:
+lg-nyx needs root access on the TV. The usual way on webOS 22 to 25:
 
 1. **Turn off Quick Start+** (Settings, General, Devices, TV Management)
    *before* rooting. Leaving it on caused trouble on a test TV.

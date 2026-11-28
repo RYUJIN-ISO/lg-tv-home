@@ -6,8 +6,8 @@ macOS with `ssh`, `python3`, `curl` and `ar` (binutils), in the same network
 as the TV.
 
 ```bash
-git clone https://github.com/RYUJIN-ISO/lg-tv-home.git
-cd lg-tv-home
+git clone https://github.com/RYUJIN-ISO/lg-nyx.git
+cd lg-nyx
 ./install.sh
 ```
 

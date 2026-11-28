@@ -41,8 +41,8 @@ Your TV must be rooted with SSH access first: [Before you start](docs/PREREQUISI
 Then, on a Linux or macOS computer in the same network:
 
 ```bash
-git clone https://github.com/RYUJIN-ISO/lg-tv-home.git
-cd lg-tv-home
+git clone https://github.com/RYUJIN-ISO/lg-nyx.git
+cd lg-nyx
 ./install.sh
 ```
 

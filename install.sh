@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lg-tv-home installer. Run it on a Linux or macOS computer that can SSH into
+# lg-nyx installer. Run it on a Linux or macOS computer that can SSH into
 # a rooted LG webOS TV as root (Homebrew Channel plus an SSH key, see
 # docs/PREREQUISITES.md).
 #   ./install.sh          choose the modules, answer a few questions, see a
@@ -114,7 +114,7 @@ fi
 
 cat <<'EOF'
 
-  lg-tv-home setup
+  lg-nyx setup
   ----------------
   Choose the modules, answer a few questions (Enter takes the default in
   [brackets]). Nothing on the TV changes until you confirm the summary.

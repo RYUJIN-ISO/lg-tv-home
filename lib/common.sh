@@ -51,7 +51,7 @@ Section: misc
 Priority: optional
 Architecture: all
 Installed-Size: $(du -sk "$b/data" | cut -f1)
-Maintainer: lg-tv-home
+Maintainer: lg-nyx
 Description: $desc
 webOS-Package-Format-Version: 2
 webOS-Packager-Version: x.y.x

@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 [ -n "$TV" ] || read -rp "SSH host of the TV: " TV
 tv true || die "cannot SSH into '$TV'"
 
-read -rp "Remove lg-tv-home from $TV and restore LG's home screen? [y/N] " a
+read -rp "Remove lg-nyx from $TV and restore LG's home screen? [y/N] " a
 case "$a" in [Yy]*) ;; *) exit 0 ;; esac
 
 # Every module, whether it is on the TV or not (each step skips what is missing).

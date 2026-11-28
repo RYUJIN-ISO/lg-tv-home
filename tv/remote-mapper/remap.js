@@ -1,4 +1,4 @@
-// lg-tv-home remote mapper: a surface-manager key filter.
+// lg-nyx remote mapper: a surface-manager key filter.
 // Loaded via Qt.include by surface-manager's StarfishKeyFilterLoader when this
 // file is listed in configd "com.webos.surfacemanager.keyFilters" (inserted at
 // runtime by remote-mapper.sh; a reboot without the boot hook restores stock).

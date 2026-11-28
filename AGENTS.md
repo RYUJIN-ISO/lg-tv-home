@@ -1,6 +1,6 @@
-# AGENTS.md: installing lg-tv-home for someone
+# AGENTS.md: installing lg-nyx for someone
 
-You are helping a person put lg-tv-home on their LG TV. Read README.md,
+You are helping a person put lg-nyx on their LG TV. Read README.md,
 docs/INSTALL.md and the module pages in docs/modules/ first (index:
 docs/README.md). The installer does the
 work. Your job: get the prerequisites right, ask the setup questions in plain
