@@ -220,7 +220,7 @@ function claim(name) {
 // English is the default; German is selectable in the settings.
 var STRINGS = {
   en: {
-    settings: 'Settings', settingsTitle: 'Settings', pageKeys: '{arrows} move · {ok} open · {back} close', pageKeysChild: '{arrows} move · {ok} select · {back} back', language: 'Language',
+    settings: 'Settings', settingsTitle: 'Settings', pageKeys: '{arrows} move · {ok} open · {back} close', help: 'Help', pageKeysChild: '{arrows} move · {ok} select · {back} back', language: 'Language',
     wallpaper: 'Wallpaper',
     none: 'None',
     newFolder: 'New Folder',
@@ -269,7 +269,7 @@ var STRINGS = {
     favourites: 'Favourites', favourite: 'Favourite', cutQ: 'Crop permanently?', cutSub: 'Everything outside the frame is deleted from the TV. This can\'t be undone.', cutYes: 'Crop Permanently', cutting: 'Cropping the picture …', turning: 'Turning the picture …', deletePicture: 'Delete Picture', deletePictureQ: 'Delete picture?', deletePictureSub: 'It is removed from the TV and from all folders. This can\'t be undone.', deleteYes: 'Delete', deleteFailed: 'Could not delete the picture.'
   },
   de: {
-    settings: 'Einstellungen', settingsTitle: 'Einstellungen', pageKeys: '{arrows} bewegen · {ok} öffnen · {back} schließen', pageKeysChild: '{arrows} bewegen · {ok} auswählen · {back} zurück', language: 'Sprache',
+    settings: 'Einstellungen', settingsTitle: 'Einstellungen', pageKeys: '{arrows} bewegen · {ok} öffnen · {back} schließen', help: 'Hilfe', pageKeysChild: '{arrows} bewegen · {ok} auswählen · {back} zurück', language: 'Sprache',
     wallpaper: 'Hintergrundbild',
     none: 'Keines',
     newFolder: 'Neuer Ordner',
@@ -755,6 +755,7 @@ var ICONS = {
 // Small line icons on the rows of the Settings pages (row.icon).
 function ri(d) { return '<svg class="ri" viewBox="0 0 24 24" fill="currentColor"><path d="' + d + '"/></svg>'; }
 var RI = {
+  help: ri('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'),
   language: ri('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z'),
   look: ri('M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'),
   features: ri('M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z'),
@@ -1712,7 +1713,7 @@ function menu(spec) {
       paintTitle();
       paintSide();
       view.rows.forEach(function (r, i) {
-        var lab = els[i].firstChild, v = els[i].querySelector('.val');
+        var lab = els[i].querySelector('span'), v = els[i].querySelector('.val');
         if (r.info) { var h = hintHTML(r.label); if (lab.innerHTML !== h) lab.innerHTML = h; }
         else if (lab.textContent !== labelText(r)) lab.textContent = labelText(r);
         if (v && v.textContent !== (r.value || '')) v.textContent = r.value || '';
@@ -1726,7 +1727,7 @@ function menu(spec) {
     paintTitle();
     if (page) panel.querySelector('.pkeys').innerHTML = hintHTML(t(parent ? 'pageKeysChild' : 'pageKeys'));
     if (spec.sub) panel.querySelector('.sub').textContent = spec.sub;
-    if (spec.info) {
+    if (spec.info && !page) {      // (pages show their help as rows: Settings > Help, legendRows)
       view.ibtn = document.createElement('div');
       view.ibtn.className = 'ibtn';
       view.ibtn.textContent = 'i';
@@ -1739,6 +1740,7 @@ function menu(spec) {
     // one (a transform: no row repaints; its glow is drawn once).
     view.hl = document.createElement('div');
     view.hl.className = 'hl';
+    view.hl.style.opacity = 0;        // (a page with nothing to select shows none)
     list.appendChild(view.hl);
     view.rows.forEach(function (r, i) {
       var row = document.createElement('div');
@@ -1795,6 +1797,7 @@ function menu(spec) {
     var h = row.offsetHeight + 'px';
     if (hl.style.height !== h) hl.style.height = h;
     if (first) { hl.placed = true; void hl.offsetHeight; hl.style.transition = ''; }
+    if (!view.infoFocus) hl.style.opacity = '';
   }
 
   view.setFocus = function (i) {
@@ -1831,11 +1834,18 @@ function menu(spec) {
       else if (e.keyCode === KEY.LEFT || e.keyCode === KEY.BACK) pop();
       return;
     }
-    if (spec.info && e.keyCode === KEY.UP && selectable(view.focus - 1, -1) < 0) { infoFocus(true); return; }
+    if (view.ibtn && e.keyCode === KEY.UP && selectable(view.focus - 1, -1) < 0) { infoFocus(true); return; }
     var r = view.rows[view.focus];
     // Rows with adjust(): Left/Right change the value instead of navigating.
     if (r && r.adjust && (e.keyCode === KEY.LEFT || e.keyCode === KEY.RIGHT)) {
       r.adjust(e.keyCode === KEY.LEFT ? -1 : 1);
+      return;
+    }
+    // Nothing to select (Settings > Help): Up / Down scroll the text.
+    if (selectable(0, 1) < 0 && (e.keyCode === KEY.UP || e.keyCode === KEY.DOWN)) {
+      var list = panel.querySelector('.rows'), max = Math.max(0, list.offsetHeight - list.parentNode.clientHeight + 40);
+      view.scrollY = Math.max(0, Math.min(max, (view.scrollY || 0) + (e.keyCode === KEY.DOWN ? 240 : -240)));
+      list.style.transform = 'translateY(' + (-view.scrollY) + 'px)';
       return;
     }
     // Lists wrap around: Up on the first row goes to the last and vice versa.
@@ -1934,7 +1944,7 @@ var INFO = {
     { en: 'Turn: a quarter to the right', de: 'Drehen: eine Vierteldrehung nach rechts' },
     { en: 'The file stays whole · ✂ cuts it for good (asks first)', de: 'Die Datei bleibt ganz · ✂ schneidet sie endgültig (fragt vorher)' }
   ] },
-  settings: { title: { en: 'LG-Nyx', de: 'LG-Nyx' }, lines: [
+  settings: { title: { en: 'Home screen', de: 'Startbildschirm' }, lines: [
     { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
     { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
     { en: '{back} first row', de: '{back} erste Reihe' }
@@ -2290,7 +2300,7 @@ function openSettings() {
   hook('settingsOpen');
   menu({
     title: function () { return t('settingsTitle'); },
-    info: 'settings', page: true,
+    page: true,
     rows: function () {
       return [
         { label: t('language'), value: LANG_NAMES[lang()], chevron: true, icon: RI.language, action: chooseLanguage,
@@ -2299,11 +2309,31 @@ function openSettings() {
       ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, icon: RI.features, action: openFeatures,
         preview: function () { return featureModules().map(function (m) { return { label: local(m.title), value: moduleOn(m) ? t('on') : t('off') }; }); } }] : [],
         hook('settingsRows'), [
-        { info: true, label: t('tip') },
+        { label: t('help'), chevron: true, icon: RI.help, action: openHelp,
+          preview: function () { return legendRows('settings').concat(legendRows('pictures')); } },
         { info: true, label: 'LG-Nyx ' + VERSION }
       ]);
     }
   });
+}
+
+// A screen's help (INFO) as menu rows: its title as a section label, then
+// its lines.
+function legendRows(id) {
+  var info = INFO[id];
+  if (!info) return [];
+  return [{ info: true, label: local(info.title) }].concat(info.lines.map(function (l) { return { info: true, label: l[lang()] || l.en }; }));
+}
+
+// Settings > Help: every help there is (home screen, pictures, crop and the
+// features'), in one place instead of small "i" buttons.
+function openHelp() {
+  menu({ title: function () { return t('help'); }, rows: function () {
+    var rows = [{ info: true, label: t('tip') }];
+    ['settings'].concat(Object.keys(INFO).filter(function (id) { return id !== 'settings'; }))
+      .forEach(function (id) { rows = rows.concat(legendRows(id)); });
+    return rows;
+  } });
 }
 
 // Settings > Features: every installed module with a title, On or Off. Each
@@ -2345,7 +2375,6 @@ function openFeature(m) {
   if (m.featureOpen) m.featureOpen();
   menu({
     title: function () { return local(m.title); },
-    info: m.legend,
     rows: function () {
       var on = moduleOn(m);
       function flip() { setModule(m, !on); }
@@ -2355,7 +2384,7 @@ function openFeature(m) {
         if (!on) { r = Object.create(r); r.off = true; }
         rows.push(r);
       });
-      return rows;
+      return rows.concat(m.legend ? legendRows(m.legend) : []);
     }
   });
 }
