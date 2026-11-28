@@ -203,5 +203,5 @@ uncropped, up to 16 megapixels, with previews. Ten have enough detail for a
 sharp 4K frame across their width; the smaller six get enlarged slightly when
 they fill the screen. Credits: `prints/CREDITS.md`.
 
-Wallpapers can also be copied straight to `/var/lib/webosbrew/atvhome/wallpapers/`
+Wallpapers can also be copied straight to `/media/developer/atvhome-pictures/`
 on the TV (3840x2160 looks best: the TV draws the home screen at 4K).

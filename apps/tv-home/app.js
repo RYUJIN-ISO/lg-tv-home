@@ -13,7 +13,7 @@
 
 var APP_ID = 'com.iso.atvhome';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP_ID + '/';
-var VERSION = '0.41.0';
+var VERSION = '0.42.0';
 // The same page loaded by the Frame Overlay app (com.iso.frameoverlay, see
 // apps/frame-overlay): only the Picture Frame, in an overlay window over the
 // app on screen (music keeps playing under it). No home screen at all.
@@ -3326,6 +3326,29 @@ function adopt(data, fromDisk) {
   return changed;
 }
 
+// The picture library moves from /var to the app partition (library.py):
+// once, in the background, file by file; the pictures show from wherever
+// they are meanwhile. Checked every 5 s; a new listing when it is done.
+var moveTimer = null;
+function moveLibrary() {
+  if (moveTimer || FRAME_ONLY) return;
+  var waited = 0;
+  exec(USB_PY + ' move', function () {
+    moveTimer = setInterval(function () {
+      exec(USB_PY + ' move-state', function (res) {
+        var st = {};
+        try { st = JSON.parse(res.stdoutString || '{}'); } catch (e) {}
+        // (not started yet: a little longer)
+        if (st.state === 'moving' || (!/^(done|full|error)$/.test(st.state) && ++waited < 6)) return;
+        clearInterval(moveTimer);
+        // done: list again (links instead of copies); full / error: the old
+        // library stays in use, tried again at the next start
+        if (st.state === 'done') { moveTimer = null; load(); }
+      });
+    }, 5000);
+  });
+}
+
 function load() {
   hook('load');
   exec('sh ' + APP_DIR + 'launchpoints.sh', function (res) {
@@ -3341,7 +3364,7 @@ function load() {
     hook('loaded');
     if (FRAME_ONLY) return;
     setTimeout(makeLogos, 0);
-    setTimeout(makeScreens, 0);
+    if (data.moving) moveLibrary(); else setTimeout(makeScreens, 0);
     if (changed && mainGrid.moving < 0 && !stack.length) refreshMain();
     else if (changed) applyLook();
     persistLocal();

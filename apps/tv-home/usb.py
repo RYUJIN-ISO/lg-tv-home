@@ -2,16 +2,20 @@
 #   python3 usb.py list                 stage pictures from /tmp/usb/* into cache/usb/,
 #                                       print [{name, url, w, h}]
 #   python3 usb.py chunk <id> <base64>  append part of a cropped JPEG
-#   python3 usb.py finish <id> <name>   decode it into the wallpapers data dir
+#   python3 usb.py finish <id> <name>   decode it into the library (library.py)
 #   python3 usb.py screen <id> <file> <sig> <w> <h>   a screen-size copy (see SCREENS)
 #   python3 usb.py screen-none <file> <sig>          the picture needs none
+#   python3 usb.py move | move-state    take over the old library on /var (library.py)
 # The web runtime can't read files outside the app folder, hence the staging.
 import base64, glob, json, os, re, shutil, struct, sys, time
 
 APP = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, APP)
+import library as lib   # noqa: E402  (next to this file)
+from library import LIB, THUMBS, free_bytes, path_of, write_new   # noqa: E402
+
 CACHE = os.path.join(APP, "cache")
 STAGE = os.path.join(CACHE, "usb")
-WALLS = "/var/lib/webosbrew/atvhome/wallpapers"
 # Screen-size copies of the pictures (at most 3840x2160, the TV's own
 # resolution), made by TV Home in the background (makeScreens in app.js): the
 # TV's decoder refuses the full pictures in the background (img.decode), so
@@ -24,13 +28,8 @@ WALLS = "/var/lib/webosbrew/atvhome/wallpapers"
 SCREENS = "/media/developer/atvhome-screens"
 EXT = re.compile(r"\.(jpe?g|png)$", re.I)
 MAX_FILES, MAX_BYTES = 30, 40 * 1024 * 1024
-MIN_FREE = 150 * 1024 * 1024   # as in phone.py: imports go to /var (about 1 GB, shared with webOS)
+MIN_FREE = lib.MIN_FREE
 SIG = re.compile(r"^[0-9]+-[0-9]+$")
-
-
-def free_bytes(path):
-    v = os.statvfs(path)
-    return v.f_bavail * v.f_frsize
 
 
 def tmp_path(id_):
@@ -46,15 +45,6 @@ def drop_old_parts():
                 os.remove(p)
         except OSError:
             pass
-
-
-def write_new(dst, data):
-    """dst written in one step (a half-written picture never shows up)."""
-    d, n = os.path.split(dst)
-    tmp = os.path.join(d, "." + n + ".part")
-    with open(tmp, "wb") as o:
-        o.write(data)
-    os.replace(tmp, dst)
 
 
 def size(path):
@@ -127,77 +117,71 @@ elif cmd == "finish":
     # finish <id> <name>: the picture into the library under a free name
     # (prints it; nothing when there is no room).
     tmp = tmp_path(sys.argv[2])
-    os.makedirs(WALLS, exist_ok=True)
     with open(tmp) as f:
         data = base64.b64decode(f.read())
     os.remove(tmp)
-    if free_bytes(WALLS) - len(data) < MIN_FREE:
+    if free_bytes() - len(data) < MIN_FREE:
         sys.exit("full")
     base = safe(sys.argv[3])
     name = base + ".jpg"
-    while os.path.exists(os.path.join(WALLS, name)):
+    while path_of(name):
         name = "%s-%d.jpg" % (base, int(time.time() * 1000) % 100000)
-    write_new(os.path.join(WALLS, name), data)
+    write_new(os.path.join(LIB, name), data)
     print(name)
 elif cmd == "replace":
     # replace <id> <wallpaper file name>: a picture cut to its crop for good
     # (Crop, ✂): the chunks replace the file in one step, under the same name.
+    # (A picture still in the old library: the new file goes to LIB.)
     tmp = "/tmp/crop-%s.b64" % safe(sys.argv[2])
     name = os.path.basename(sys.argv[3])
-    dst = os.path.join(WALLS, name)
-    if not os.path.isfile(dst):
+    was = path_of(name)
+    if not was:
         sys.exit("no such picture: " + name)
-    with open(tmp) as f, open(dst + ".new", "wb") as o:
-        o.write(base64.b64decode(f.read()))
+    with open(tmp) as f:
+        write_new(os.path.join(LIB, name), base64.b64decode(f.read()))
     os.remove(tmp)
-    os.replace(dst + ".new", dst)
+    if was != os.path.join(LIB, name):
+        os.remove(was)
     print("ok")
 elif cmd == "delete":
     # delete <wallpaper file name>: the picture, its preview and its screen
     # copy go.
     name = os.path.basename(sys.argv[2])
-    dst = os.path.join(WALLS, name)
-    if not os.path.isfile(dst):
+    if not path_of(name):
         sys.exit("no such picture: " + name)
-    os.remove(dst)
-    for extra in [os.path.join(WALLS, "thumbs", name)] + glob.glob(os.path.join(SCREENS, glob.escape(name) + ".*")):
-        if os.path.isfile(extra):
-            os.remove(extra)
+    for d in (LIB, lib.OLD):            # (in both while an old library is moved)
+        for extra in (os.path.join(d, name), os.path.join(d, "thumbs", name)):
+            if os.path.isfile(extra):
+                os.remove(extra)
+    for extra in glob.glob(os.path.join(SCREENS, glob.escape(name) + ".*")):
+        os.remove(extra)
     # and its entries in the side files (fingerprint, date the phone read);
     # meta.json (cache.js) drops it at the next listing
     for side in ("prints.json", "taken.json"):
-        path = os.path.join(WALLS, side)
-        try:
-            with open(path) as f:
-                d = json.load(f)
-        except Exception:
-            continue
+        d = lib.json_get(side)
         if d.pop(name, None) is not None:
-            with open(path + ".tmp", "w") as f:
-                json.dump(d, f)
-            os.replace(path + ".tmp", path)
+            lib.json_put(side, d)
     print("ok")
 elif cmd == "thumb":
     # thumb <name> <b64>: the 640x360 preview of an imported picture
-    d = os.path.join(WALLS, "thumbs")
-    os.makedirs(d, exist_ok=True)
-    write_new(os.path.join(d, safe(sys.argv[2]) + ".jpg"), base64.b64decode(sys.argv[3]))
+    write_new(os.path.join(THUMBS, safe(sys.argv[2]) + ".jpg"), base64.b64decode(sys.argv[3]))
     print("ok")
 elif cmd == "thumbfor":
     # thumbfor <wallpaper file name> <b64>: a library picture's preview (its
-    # crop), under the same name as the picture so cache.js pairs them. Its
-    # copy in cache/ is made here too and its URL printed (as cache.js would
+    # crop), under the same name as the picture so cache.js pairs them. It
+    # is linked into cache/ here too and its URL printed (as cache.js would
     # give it), so TV Home shows it without listing everything again.
     name = os.path.basename(sys.argv[2])
-    if not os.path.isfile(os.path.join(WALLS, name)):
+    if not path_of(name):
         sys.exit("no such picture: " + name)
-    d = os.path.join(WALLS, "thumbs")
-    os.makedirs(d, exist_ok=True)
-    data = base64.b64decode(sys.argv[3])
-    write_new(os.path.join(d, name), data)
+    dst = os.path.join(THUMBS, name)
+    write_new(dst, base64.b64decode(sys.argv[3]))
+    old = os.path.join(lib.OLD, "thumbs", name)
+    if os.path.isfile(old):
+        os.remove(old)
     try:
-        write_new(os.path.join(CACHE, "th-" + name), data)
-        print("cache/th-%s?v=%d" % (name, int(os.path.getmtime(os.path.join(d, name)))))
+        lib.link(dst, os.path.join(CACHE, "th-" + name))
+        print("cache/th-%s?v=%d" % (name, int(os.path.getmtime(dst))))
     except OSError:
         print("ok")
 elif cmd == "fp":
@@ -206,21 +190,13 @@ elif cmd == "fp":
     new = {}
     for name, fp in zip(sys.argv[2::2], sys.argv[3::2]):
         name = os.path.basename(name)
-        if os.path.isfile(os.path.join(WALLS, name)) and re.match(r"^[0-9a-f]{16}$", fp):
+        if path_of(name) and re.match(r"^[0-9a-f]{16}$", fp):
             new[name] = fp
     if not new:
         sys.exit("bad picture or fingerprint")
-    path = os.path.join(WALLS, "prints.json")
-    try:
-        with open(path) as f:
-            d = json.load(f)
-    except Exception:
-        d = {}
-    d = {k: v for k, v in d.items() if os.path.exists(os.path.join(WALLS, k))}
+    d = lib.json_get("prints.json")
     d.update(new)
-    with open(path + ".tmp", "w") as f:
-        json.dump(d, f)
-    os.replace(path + ".tmp", path)
+    lib.json_put("prints.json", d)
     print("ok")
 elif cmd in ("screen", "screen-none"):
     # screen <id> <file> <sig> <w> <h>: the screen-size copy sent in parts
@@ -233,8 +209,8 @@ elif cmd in ("screen", "screen-none"):
         args = [""] + args + ["0", "0"]
     id_, name, sig, w, h = args[:5]
     name = os.path.basename(name)
-    src = os.path.join(WALLS, name)
-    if not os.path.isfile(src) or not SIG.match(sig) or not (w + h).isdigit():
+    src = path_of(name)
+    if not src or not SIG.match(sig) or not (w + h).isdigit():
         sys.exit("bad picture")
     st = os.stat(src)
     if sig != "%d-%d" % (st.st_size, int(st.st_mtime)):
@@ -254,16 +230,14 @@ elif cmd in ("screen", "screen-none"):
             sys.exit("not a JPEG")
         dst = os.path.join(SCREENS, "%s.%s.%sx%s.jpg" % (name, sig, w, h))
         write_new(dst, data)
-        link = os.path.join(CACHE, "scr-" + name + ".jpg")
-        try:
-            os.remove(link)
-        except OSError:
-            pass
-        try:
-            os.link(dst, link)
-        except OSError:
-            shutil.copyfile(dst, link)
+        lib.link(dst, os.path.join(CACHE, "scr-" + name + ".jpg"))
         print("cache/scr-%s.jpg?v=%s" % (name, sig))
+elif cmd == "move":
+    print(json.dumps(lib.move_start(os.path.abspath(__file__))))
+elif cmd == "move-run":
+    lib.move_run()
+elif cmd == "move-state":
+    print(json.dumps(lib.move_state()))
 else:
     sys.exit("usage: usb.py list | chunk <id> <b64> | finish <id> <name> | thumb <name> <b64> | thumbfor <file> <b64> | "
              "replace <id> <file> | fp <file> <hex> | screen <id> <file> <sig> <w> <h> | screen-none <file> <sig>")

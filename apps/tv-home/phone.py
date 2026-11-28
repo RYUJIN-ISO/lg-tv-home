@@ -9,7 +9,7 @@
 # The phone opens http://<tv>:<port>/<token>, picks pictures, leaves out any it
 # doesn't want and sends the rest, each as a JPEG (scaled to IMPORT_MAX and
 # turned upright by the phone's browser) plus a 640x360 preview of its centre.
-# They go straight into the library (wallpapers data dir), uncropped; the page
+# They go straight into the library (library.py), uncropped; the page
 # also shows the pictures already on the TV, so nothing is sent twice.
 # Only the random token in the address lets a phone in; the server stops by
 # itself after IDLE seconds without a request and after at most LIFE seconds.
@@ -17,38 +17,27 @@ import hmac, json, os, re, secrets, signal, socket, struct, subprocess, sys, tim
 
 APP = os.path.dirname(os.path.abspath(__file__))
 STAGE = os.path.join(APP, "cache", "phone")          # qr.svg + added.json
-WALLS = "/var/lib/webosbrew/atvhome/wallpapers"      # the library, as in usb.py
-THUMBS = os.path.join(WALLS, "thumbs")
+sys.path.insert(0, APP)   # library.py, qrcodegen.py next to this file
+import library as lib   # noqa: E402
+from library import LIB, THUMBS, PIC, MIN_FREE, free_bytes, path_of   # noqa: E402
 BUNDLED = os.path.join(APP, "wallpapers")
 ADDED = os.path.join(STAGE, "added.json")
-TAKEN = os.path.join(WALLS, "taken.json")   # {file: ms} the phone read from EXIF (cache.js sorts by it)
-PRINTS = os.path.join(WALLS, "prints.json")  # {file: fingerprint} (the phone's, or TV Home's: usb.py fp)
-META = os.path.join(WALLS, "meta.json")      # cache.js: {file: {a: added, t: taken}}
+TAKEN = "taken.json"     # {file: ms} the phone read from EXIF (cache.js sorts by it)
+PRINTS = "prints.json"   # {file: fingerprint} (the phone's, or TV Home's: usb.py fp)
+META = "meta.json"       # cache.js: {file: {a: added, t: taken}}
 
 
-def load_json(path):
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except Exception:
-        return {}
-
-
-def put_json(path, name, value):
-    """One entry of a {file: value} file, dropping pictures that are gone."""
-    d = {k: v for k, v in load_json(path).items() if os.path.exists(os.path.join(WALLS, k))}
+def put_json(side, name, value):
+    """One entry of a {file: value} side file (library.py), dropping pictures that are gone."""
+    d = lib.json_get(side)
     d[name] = value
-    with open(path + ".tmp", "w") as f:
-        json.dump(d, f)
-    os.rename(path + ".tmp", path)
-PIC = re.compile(r"^[^./][^/]*\.(jpe?g|png|webp)$", re.I)
+    lib.json_put(side, d)
+
+
 STATE = "/tmp/atvhome-phone.json"
 PORTS = range(8765, 8776)
 IDLE, LIFE = 15 * 60, 60 * 60
 MAX_FILES, MAX_BYTES = 100, 40 * 1024 * 1024   # per session, per picture
-MIN_FREE = 150 * 1024 * 1024   # imports go on to /var (about 1 GB, shared with webOS)
-
-sys.path.insert(0, APP)   # qrcodegen.py next to this file
 
 
 def size(path):   # the same as in usb.py (importing usb.py would run its commands)
@@ -96,11 +85,6 @@ def running():
         return None
 
 
-def free_bytes(path):
-    v = os.statvfs(path)
-    return v.f_bavail * v.f_frsize
-
-
 def added():
     """File names added in this session, newest first."""
     try:
@@ -114,13 +98,15 @@ def on_tv():
     """The library as the phone sees it: [{name, file, key}], newest first.
     key: the name a picture was imported under, without the -12345 that
     imports add, so the phone can find pictures sent before (same name)."""
-    out, prints, taken, meta = [], load_json(PRINTS), load_json(TAKEN), load_json(META)
-    for d, bundled in ((WALLS, False), (BUNDLED, True)):
+    out, prints, taken, meta = [], lib.json_get(PRINTS), lib.json_get(TAKEN), lib.json_get(META)
+    seen = set()
+    for d, bundled in ((LIB, False), (lib.OLD, False), (BUNDLED, True)):   # (OLD: while it is moved)
         try:
-            names = [n for n in os.listdir(d) if PIC.match(n) and os.path.isfile(os.path.join(d, n))]
+            names = [n for n in os.listdir(d) if PIC.match(n) and os.path.isfile(os.path.join(d, n)) and n not in seen]
         except OSError:
             continue
         names.sort(key=lambda n: os.path.getmtime(os.path.join(d, n)), reverse=True)
+        seen.update(names)
         for n in names:
             base = re.sub(r"\.[a-z]+$", "", n, flags=re.I)
             p = {"name": base, "file": ("app/" if bundled else "") + n, "key": key(re.sub(r"(.)-[0-9]{5}$", r"\1", base))}
@@ -137,10 +123,8 @@ def preview(file):
         p = os.path.join(BUNDLED, os.path.basename(file[4:]))
     else:
         n = os.path.basename(file)
-        p = os.path.join(THUMBS, n)
-        if not os.path.isfile(p):
-            p = os.path.join(WALLS, n)
-    return p if PIC.match(os.path.basename(p)) and os.path.isfile(p) else None
+        p = path_of(n, "thumbs") or path_of(n)
+    return p if p and PIC.match(os.path.basename(p)) and os.path.isfile(p) else None
 
 
 def safe(s):
@@ -399,7 +383,7 @@ def serve(lang):
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     os.makedirs(STAGE, exist_ok=True)
-    os.makedirs(WALLS, exist_ok=True)
+    os.makedirs(LIB, exist_ok=True)
     lock = threading.Lock()
     token = secrets.token_urlsafe(8)
     text = TEXT.get(lang, TEXT["en"])
@@ -458,7 +442,7 @@ def serve(lang):
             if n <= 0 or n > MAX_BYTES:
                 self.reply(413, b"failed")
                 return None
-            if free_bytes(WALLS) - n < MIN_FREE:
+            if free_bytes() - n < MIN_FREE:
                 self.reply(507, b"full")
                 return None
             data = self.rfile.read(n)
@@ -483,12 +467,12 @@ def serve(lang):
                 with lock:
                     base = safe(self.query("name"))
                     fn = "%s-%s.jpg" % (base, str(int(time.time() * 1000))[-5:])
-                    while os.path.exists(os.path.join(WALLS, fn)):
+                    while path_of(fn):
                         fn = "%s-%05d.jpg" % (base, secrets.randbelow(10 ** 5))
-                    tmp = os.path.join(WALLS, "." + fn + ".part")   # TV Home never lists half a file
+                    tmp = os.path.join(LIB, "." + fn + ".part")   # TV Home never lists half a file
                     with open(tmp, "wb") as f:
                         f.write(data)
-                    os.rename(tmp, os.path.join(WALLS, fn))
+                    os.rename(tmp, os.path.join(LIB, fn))
                     t = self.query("taken")
                     if re.match(r"^[1-9][0-9]{8,13}$", t):
                         put_json(TAKEN, fn, int(t))

@@ -4,7 +4,7 @@
 # Prints "saved" once the new file is in place (TV Home checks for it). Each
 # save writes its own temp file, so two saves at once never mix.
 DATA=/var/lib/webosbrew/atvhome
-mkdir -p "$DATA/wallpapers"
+mkdir -p "$DATA"
 case "$1" in
 save)
     tmp="$DATA/config.json.$$.tmp"

@@ -224,7 +224,7 @@ if [ "$APP_UPDATES" != y ] && tv "test -d $APPS_DIR/$UPDATES_APP"; then remove_a
 
 # ------------------------------------------------------------ install
 
-tv "mkdir -p $WB/init.d $DATA/wallpapers $DATA/tiles"
+tv "mkdir -p $WB/init.d $DATA/tiles $PICTURES"
 
 if [ "$LAUNCHER" = y ]; then
     say "TV Home"
@@ -293,9 +293,9 @@ fi
 
 if [ "$PRINTS" = y ]; then
     say "museum prints"
-    tv "mkdir -p $DATA/wallpapers/thumbs"
-    scp -q -o BatchMode=yes prints/*.jpg "$TV:$DATA/wallpapers/" || warn "copying the prints failed"
-    scp -q -o BatchMode=yes prints/thumbs/*.jpg "$TV:$DATA/wallpapers/thumbs/" || warn "copying the print previews failed"
+    tv "mkdir -p $PICTURES/thumbs"
+    scp -q -o BatchMode=yes prints/*.jpg "$TV:$PICTURES/" || warn "copying the prints failed"
+    scp -q -o BatchMode=yes prints/thumbs/*.jpg "$TV:$PICTURES/thumbs/" || warn "copying the print previews failed"
 fi
 
 if [ "$LIGHT" = y ]; then

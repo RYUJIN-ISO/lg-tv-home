@@ -26,8 +26,8 @@ remove_inputs
 say "restoring LG's home screen and removing TV Home"
 remove_launcher
 
-read -rp "Also delete the saved layout, wallpapers, Hue pairing and Plex sign-in on the TV? [y/N] " a
-case "$a" in [Yy]*) tv "rm -rf $DATA $WB/hue-scene.conf $WB/hue-scene.mode $WB/remote-mapper" ;; esac
+read -rp "Also delete the saved layout, your pictures, Hue pairing and Plex sign-in on the TV? [y/N] " a
+case "$a" in [Yy]*) tv "rm -rf $DATA $PICTURES $SCREENS $WB/hue-scene.conf $WB/hue-scene.mode $WB/remote-mapper" ;; esac
 read -rp "Turn the passwordless telnet back on? (not recommended) [y/N] " a
 case "$a" in [Yy]*) tv "rm -f /var/luna/preferences/webosbrew_telnet_disabled" ;; esac
 
