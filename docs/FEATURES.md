@@ -54,6 +54,8 @@ same style.
 
 <img src="images/settings.jpg" alt="Settings: the rows on the left, a preview of the selected one on the right" width="720">
 
+<img src="media/settings.webp" alt="Settings in motion: the preview follows the selection; Look shows the home screen live" width="720">
+
 <img src="images/help.jpg" alt="Settings, Help" width="720">
 
 **Look.** Rows with arrows change with Left/Right:
@@ -94,6 +96,8 @@ opens a tile's options**, **hold OK** picks it up to move it (arrows, OK drops
 it), **Back** is done:
 
 <img src="images/organize.jpg" alt="Organize Apps: edit mode" width="720">
+
+<img src="media/organize.webp" alt="Hold OK: Organize Apps; hold OK again to move a card" width="720">
 
 <img src="images/app-options.jpg" alt="OK on an app in Organize Apps: Move, Add to Folder, Remove from Home Screen" width="720">
 
@@ -176,6 +180,8 @@ same picture library: the same folders, the same crops, the same screens.
 
   <img src="images/gallery.jpg" alt="Gallery" width="720">
 
+  <img src="media/gallery.webp" alt="The Gallery card: a folder straight into the gallery" width="720">
+
 - **Crop**: a 16:9 frame over the whole picture. It opens in the bar:
   smaller, larger, how sharp it is (**4K**, or how much it gets enlarged),
   **Reset**. **Up** moves to the frame: the arrows move it (or drag it with
@@ -189,6 +195,8 @@ same picture library: the same folders, the same crops, the same screens.
   (Still) or glides towards it (Pan).
 
   <img src="images/crop.jpg" alt="Crop screen" width="720">
+
+  <img src="media/crop.webp" alt="Moving the crop frame" width="720">
 
 - **From Phone** shows a QR code. Scan it with the phone's camera (phone and
   TV in the same network) and choose pictures on the phone. The phone's page
