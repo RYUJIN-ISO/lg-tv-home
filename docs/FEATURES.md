@@ -169,7 +169,7 @@ same picture library: the same folders, the same crops, the same screens.
   a picture opens the gallery there.
 - **View in Gallery**: the picture fullscreen with the pictures of the grid
   you came from (same order) as a row of previews at the bottom. **Left** /
-  **Right** go through them, **Down** slides the row out of sight and **Up**
+  **Right** go through them, **CH+** makes the picture a favourite (or no longer one), **Down** slides the row out of sight and **Up**
   brings it back (OK toggles it too), **hold OK** opens
   the picture's options (crop, delete, favourite …), **Back** closes. The keys
   show at the top for a moment when it opens. The preview shows at once; the
