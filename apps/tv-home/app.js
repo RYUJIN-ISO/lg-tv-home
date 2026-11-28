@@ -37,7 +37,7 @@ var GRID_TOP = 640;
 var LONG_PRESS_MS = 600;
 var ROTATE_MINS = [5, 15, 30, 60];   // Settings > Look > Change every (minutes)
 var CACHE_KEY = 'atvhome.state';
-var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 461 };
+var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 461, CH_UP: 33, CH_DOWN: 34 };
 var NEVER_SHOW = [APP_ID, 'com.webos.app.home'];
 var DEFAULT_CONFIG = {
   version: 1,
@@ -263,7 +263,7 @@ var STRINGS = {
     fromPhone: 'From Phone …', phoneStarting: 'Getting ready …', phoneFailed: 'The phone connection could not start.',
     phoneScan: 'Scan with your phone’s camera, or open:', phoneSteps: 'Choose pictures there and add them. They go straight into All Pictures and show up here.', phoneWaiting: 'Waiting for pictures …', phoneClosed: 'Closed after 30 minutes without the phone. Open From Phone again for a new code.',
     crop: 'Crop', cropSet: 'Set', inFolders: 'In folders', noFolders: 'No folders yet',
-    allPictures: 'All pictures', madeBy: 'Made by', newName: 'New name', nobody: 'Nobody', gallery: 'Gallery', galleryPickHint: '{ok} view · {hold} options', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {down} hide row · {hold} options', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
+    allPictures: 'All pictures', madeBy: 'Made by', newName: 'New name', nobody: 'Nobody', gallery: 'Gallery', galleryPickHint: '{ok} view · {hold} options', viewGallery: 'View in Gallery', galleryHint: '{lr} browse · {chup} favourite · {down} hide row · {hold} options', favAdded: '★ Favourite', favRemoved: '☆ No longer a favourite', sortBy: 'Sort by', sortName: 'Name', sortAdded: 'Uploaded', sortTaken: 'Date taken', filterBy: 'Filter', dupesOnly: 'Duplicates only', noDupes: 'No duplicates found', selection: 'Selection', choosePictures: 'Choose Pictures',
     deleteFolder: 'Delete Folder', deleteFolderQ: 'Delete folder?', deleteFolderSub: 'The pictures stay.',
     wholePicture: 'Reset', upscaled: 'Upscaled {0}%',
     framePickHint: '{ok} in / out · {hold} crop',
@@ -312,7 +312,7 @@ var STRINGS = {
     fromPhone: 'Vom Handy …', phoneStarting: 'Wird vorbereitet …', phoneFailed: 'Die Verbindung zum Handy konnte nicht starten.',
     phoneScan: 'Mit der Handykamera scannen oder öffnen:', phoneSteps: 'Dort Bilder wählen und hinzufügen. Sie kommen direkt in Alle Bilder und erscheinen hier.', phoneWaiting: 'Warte auf Bilder …', phoneClosed: 'Nach 30 Minuten ohne Handy geschlossen. Vom Handy neu öffnen für einen neuen Code.',
     crop: 'Ausschnitt', cropSet: 'Gesetzt', inFolders: 'In Ordnern', noFolders: 'Noch keine Ordner',
-    allPictures: 'Alle Bilder', madeBy: 'Von', newName: 'Neuer Name', nobody: 'Niemand', gallery: 'Galerie', galleryPickHint: '{ok} ansehen · {hold} Optionen', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {down} Reihe ausblenden · {hold} Optionen', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
+    allPictures: 'Alle Bilder', madeBy: 'Von', newName: 'Neuer Name', nobody: 'Niemand', gallery: 'Galerie', galleryPickHint: '{ok} ansehen · {hold} Optionen', viewGallery: 'In Galerie ansehen', galleryHint: '{lr} blättern · {chup} Favorit · {down} Reihe ausblenden · {hold} Optionen', favAdded: '★ Favorit', favRemoved: '☆ Kein Favorit mehr', sortBy: 'Sortieren nach', sortName: 'Name', sortAdded: 'Hochgeladen', sortTaken: 'Aufnahmedatum', filterBy: 'Filter', dupesOnly: 'Nur Duplikate', noDupes: 'Keine Duplikate gefunden', selection: 'Auswahl', choosePictures: 'Bilder auswählen',
     deleteFolder: 'Ordner löschen', deleteFolderQ: 'Ordner löschen?', deleteFolderSub: 'Die Bilder bleiben.',
     wholePicture: 'Zurücksetzen', upscaled: 'Hochskaliert {0} %',
     framePickHint: '{ok} rein / raus · {hold} Ausschnitt',
@@ -1928,7 +1928,7 @@ function confirmSheet(title, sub, yesLabel, onYes) {
 // '{ok} open · {hold} options'. Symbols first, as few words as possible.
 var KEY_LABELS = {
   ok: 'OK', back: { en: 'Back', de: 'Zurück' }, hold: { en: 'hold OK', de: 'OK halten' },
-  arrows: '◀▲▼▶', lr: '◀ ▶', up: '▲', down: '▼', ch: 'CH+ / CH−',
+  arrows: '◀▲▼▶', lr: '◀ ▶', up: '▲', down: '▼', ch: 'CH+ / CH−', chup: 'CH+',
   wheel: { en: 'wheel', de: 'Rad' }, pointer: { en: 'pointer', de: 'Zeiger' }
 };
 
@@ -1953,7 +1953,7 @@ var INFO = {
     { en: 'One crop per picture, used everywhere', de: 'Ein Ausschnitt pro Bild, gilt überall' },
     { en: '{up} in a folder: sort by name, uploaded, date taken; filter Duplicates', de: '{up} in einem Ordner: sortieren nach Name, hochgeladen, Aufnahmedatum; Filter Duplikate' },
     { en: '{hold} picture or folder: View in Gallery', de: '{hold} Bild oder Ordner: In Galerie ansehen' },
-    { en: 'Gallery: {lr} browse · {down} hide row · {hold} options', de: 'Galerie: {lr} blättern · {down} Reihe ausblenden · {hold} Optionen' }
+    { en: 'Gallery: {lr} browse · {chup} favourite · {down} hide row · {hold} options', de: 'Galerie: {lr} blättern · {chup} Favorit · {down} Reihe ausblenden · {hold} Optionen' }
   ] },
   crop: { title: { en: 'Crop', de: 'Ausschnitt' }, lines: [
     { en: '{up} crop: {arrows} move · {wheel} size', de: '{up} zuschneiden: {arrows} verschieben · {wheel} Größe' },
@@ -2888,6 +2888,22 @@ function openGallery(names, start) {
     else if (c === KEY.BACK) pop();
   };
   view.ok = function () { if (once()) el.classList.toggle('bare'); };
+  // CH+: the picture becomes a favourite, or no longer is.
+  var favHint = null;
+  view.chKey = function (e) {
+    var w = list[at];
+    if (e.keyCode !== KEY.CH_UP || !w || !once()) return;
+    toggleFav(w.name);
+    var on = isFav(w.name), tile = strip.children[at];
+    el.querySelector('.gname').textContent = (on ? '★ ' : '') + picTitle(w) + (w.by ? ' · ' + w.by : '');
+    var star = tile && tile.querySelector('.gfav');
+    if (on && !star && tile) tile.insertAdjacentHTML('beforeend', '<div class="gfav">★</div>');
+    if (!on && star) star.parentNode.removeChild(star);
+    built = '';                        // (the row is rebuilt when coming back from options)
+    showHint(t(on ? 'favAdded' : 'favRemoved'));
+    clearTimeout(favHint);
+    favHint = setTimeout(function () { showHint(''); }, 1500);
+  };
   view.longOk = function () { if (list[at]) pictureOptions(list[at]); };
   view.refresh = function () { build(list[at] && list[at].name); };   // back from the options
   view.onClose = function () { clearTimeout(timer); want = ''; if (hintTimer) { clearTimeout(hintTimer); showHint(''); } };
@@ -3551,6 +3567,9 @@ document.addEventListener('keydown', function (e) {
   if (e.keyCode >= 37 && e.keyCode <= 40 || e.keyCode === KEY.BACK) {
     e.preventDefault();
     v.key(e);
+  } else if ((e.keyCode === KEY.CH_UP || e.keyCode === KEY.CH_DOWN) && v.chKey) {
+    e.preventDefault();
+    v.chKey(e);                        // CH+ / CH- (the gallery: CH+ favourite)
   }
 });
 
