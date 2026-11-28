@@ -1,7 +1,7 @@
 #!/bin/sh
 # Temporarily lifts the /etc/hosts block so the LG Content Store can update apps.
 # Deployed to /var/lib/webosbrew/store-mode.sh; called as root (via
-# org.webosbrew.hbchannel.service/exec) by TV Home's Settings and by the
+# org.webosbrew.hbchannel.service/exec) by LG-Nyx's Settings and by the
 # standalone App-Updates app.
 #   on      strip /etc/hosts to its stock header; restores it as soon as the
 #           LG Store is left (watch), or after TIMEOUT seconds at the latest

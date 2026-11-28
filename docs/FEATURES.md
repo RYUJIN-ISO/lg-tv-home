@@ -1,6 +1,6 @@
-# Using TV Home
+# Using LG-Nyx
 
-![TV Home out of the box](screenshot.jpg)
+![LG-Nyx out of the box](screenshot.jpg)
 
 Everything works with the normal LG remote (arrows, OK, Back) and with the
 Magic Remote pointer (hover, click, click and hold, scroll wheel). Lists and
@@ -27,7 +27,7 @@ The features that are modules have their own pages: [Picture Frame](modules/pict
 | **Light** (bulb) | With [Home Assistant lights](modules/home-assistant.md): one press the Movie scene, the next Relaxed (glows while Movie is on). With [Philips Hue](modules/hue.md): cinema scene on / back; hold OK: rooms and lights |
 | **AV Receiver** (speaker) | With the [AV receiver button](modules/av-receiver.md): sound to the receiver on HDMI eARC |
 
-Logos on the cards are sharp because TV Home cuts them out of the apps'
+Logos on the cards are sharp because LG-Nyx cuts them out of the apps'
 splash screens by itself: [Sharp logos](LOGOS.md).
 
 ## Settings
@@ -93,7 +93,7 @@ The cards at the end of the grid:
   OK switches it, Back is done.
 - **New Folder**: give it a name, then tick its apps the same way.
 - **Uninstall Apps**: OK marks apps (red bin), Back asks once for all of
-  them. Homebrew Channel and the lg-tv-home apps are never offered, because
+  them. Homebrew Channel and the lg-nyx apps are never offered, because
   removing Homebrew would lose root.
 - **Reset Layout**: folders, order and the app selection go back to LG's.
 
@@ -151,7 +151,7 @@ same picture library: the same folders, the same crops, the same screens.
   the picture's options (crop, delete, favourite …), **Back** closes. The keys
   show at the top for a moment when it opens. The preview shows at once; the
   sharp picture follows when you rest on one. It is a copy at the screen's own
-  size (3840×2160), which TV Home makes once per picture in the background
+  size (3840×2160), which LG-Nyx makes once per picture in the background
   while the home screen sits still (a few seconds each); until a picture has
   one, the whole picture is used.
 

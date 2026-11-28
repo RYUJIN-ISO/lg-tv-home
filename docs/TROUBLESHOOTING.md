@@ -8,14 +8,14 @@ screen unless it says so.
 
 Homebrew Channel starts in failsafe mode when the TV was switched off while
 its boot scripts were still running (it keeps a flag armed until the last
-one has returned, plus 10 seconds). lg-tv-home's boot scripts return at once,
+one has returned, plus 10 seconds). lg-nyx's boot scripts return at once,
 so a hook that waits in the foreground is the usual cause. Check which hooks
 are there: `ssh <tv> ls /var/lib/webosbrew/init.d`, and see
 [How it works](HOW-IT-WORKS.md#boot-scripts).
 
-## LG's home screen shows instead of TV Home
+## LG's home screen shows instead of LG-Nyx
 
-Run `./install.sh --yes` again: it sets TV Home as the home app (with
+Run `./install.sh --yes` again: it sets LG-Nyx as the home app (with
 `SET_HOME=y`). After an LG firmware update, check that Homebrew Channel's
 **Block system updates** is still on.
 

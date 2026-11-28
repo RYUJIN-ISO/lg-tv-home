@@ -13,7 +13,7 @@ Magic Remotes have no Input button.
 
 | | |
 |---|---|
-| Installer | **Inputs menu** (`INPUTS`), part of TV Home |
+| Installer | **Inputs menu** (`INPUTS`), part of LG-Nyx |
 | Switch | Settings, **Features**, **Inputs menu** |
 | On the TV | the overlay app `com.iso.inputs`; the AI button switch is an entry in the remote mapper's `map.json` |
 | Removed by | unticking it in `install.sh` (buttons set to it are cleared too) |
@@ -37,7 +37,7 @@ Buttons**, pick the button, then **Inputs menu** in the actions.
 | – | nothing plugged in (greyed) |
 
 The names are the ones LG shows (rename an input in LG's input settings and
-the menu follows). The language follows TV Home's.
+the menu follows). The language follows LG-Nyx's.
 
 ## How it works
 
@@ -55,7 +55,7 @@ The glass has no backdrop blur: webOS composites each app's window and the
 HDMI video plane separately, so a page can't blur what is behind it. The
 picture behind is dimmed instead.
 
-The TV Home side (`apps/tv-home/modules/inputs/`) is only the Features entry
-with the AI button switch and the Remote Buttons action. TV Home also
+The LG-Nyx side (`apps/tv-home/modules/inputs/`) is only the Features entry
+with the AI button switch and the Remote Buttons action. LG-Nyx also
 watches the input status itself, so a new input card (LG turns HDMI 4 into
 "PC" when a PC is plugged in) shows up on the home screen right away.

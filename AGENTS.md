@@ -1,6 +1,6 @@
-# AGENTS.md: installing lg-tv-home for someone
+# AGENTS.md: installing lg-nyx for someone
 
-You are helping a person put lg-tv-home on their LG TV. Read README.md,
+You are helping a person put lg-nyx on their LG TV. Read README.md,
 docs/INSTALL.md and the module pages in docs/modules/ first (index:
 docs/README.md). The installer does the
 work. Your job: get the prerequisites right, ask the setup questions in plain
@@ -42,12 +42,12 @@ the **recommended** preset. They map to the keys in `setup.conf`:
 | Ask | Key | Default |
 |---|---|---|
 | What is the TV's SSH name or IP? | `TV` | `lgtv` |
-| Do you want the Apple TV style home screen (TV Home)? | `LAUNCHER` | y |
+| Do you want the Apple TV style home screen (LG-Nyx)? | `LAUNCHER` | y |
 | ...the Picture Frame (wallpapers full screen, optionally instead of LG's screensaver)? | `FRAME` | y |
 | ...Plex rows (Continue Watching)? Only if they use Plex | `PLEX` | y |
 | ...**Light** (Philips Hue): see below | `LIGHT` | n |
 | ...a button that sends the sound to an AV receiver on HDMI eARC? | `AVR` | n |
-| ...remappable remote buttons (set up later in TV Home's Settings)? | `REMOTE` | y |
+| ...remappable remote buttons (set up later in LG-Nyx's Settings)? | `REMOTE` | y |
 | ...the 16 museum prints (public-domain paintings, about 49 MB) as wallpapers? | `PRINTS` | y |
 | **Privacy lock**: block LG's ad, tracking and ACR servers on the TV? See below | `ADBLOCK` | y |
 | Stop LG's tracking and profiling services on the TV? | `DEBLOAT` | y |
@@ -55,15 +55,15 @@ the **recommended** preset. They map to the keys in `setup.conf`:
 | ...do they use the **LG ThinQ app, Google Home or Alexa** with the TV? (y keeps it) | `KEEP_SMARTHOME` | n |
 | Keep only the current and previous app in memory (faster)? | `APP_TRIM` | y |
 | Turn off the passwordless root telnet? | `TELNET_OFF` | y |
-| With TV Home: should it replace LG's home completely (Home button, after power on)? | `SET_HOME` | y |
-| With TV Home: English or German? | `LANGUAGE` | en |
+| With LG-Nyx: should it replace LG's home completely (Home button, after power on)? | `SET_HOME` | y |
+| With LG-Nyx: English or German? | `LANGUAGE` | en |
 
-The parts marked "..." under TV Home need it. Without TV Home but with the
+The parts marked "..." under LG-Nyx need it. Without LG-Nyx but with the
 privacy lock, the installer adds the small App-Updates app to open the store.
 
 **Privacy lock and Pi-hole.** The lock writes LG's ad and tracking servers
 into the TV's `/etc/hosts`; LG's store shares servers with them, so the
-store is locked too (TV Home's Settings, App Store opens it until the Store is left).
+store is locked too (LG-Nyx's Settings, App Store opens it until the Store is left).
 Someone with a Pi-hole, AdGuard Home or a similar network-wide block doesn't
 need it: `ADBLOCK=n` (the installer's **p** preset) leaves the TV's hosts
 and the store alone. The tracking services block (`DEBLOAT`) is separate and
@@ -78,7 +78,7 @@ modules off and on without the installer.
 
 The top-left **Light** button switches a Philips Hue room between a cinema
 scene and a "back to" target: by default the lighting from just before cinema
-(saved on the first press), or a scene they choose. TV Home's Settings also
+(saved on the first press), or a scene they choose. LG-Nyx's Settings also
 has a Hue section to switch rooms and single lights and set brightness. Ask:
 
 1. *Are there Philips Hue lights in the TV room, with a Hue bridge?*
@@ -88,7 +88,7 @@ has a Hue section to switch rooms and single lights and set brightness. Ask:
 2. *Which room or zone are the TV lights in, and which scene should play when
    watching?* If no scene fits, they should create one in the Hue app first
    (for example dim warm light behind the TV).
-3. *Can you get to the bridge?* Pairing happens on the TV: TV Home,
+3. *Can you get to the bridge?* Pairing happens on the TV: LG-Nyx,
    Settings, Features, Philips Hue, **Rooms and lights** finds the bridge and
    waits for its button (60 seconds); then **Light button** in the same menu
    sets the room, cinema scene and "back to" target.
@@ -121,7 +121,7 @@ account and sees their own Continue Watching.
 
 ### Logos (no setup question)
 
-Sharp logos are automatic: TV Home cuts them out of the apps' splash screens
+Sharp logos are automatic: LG-Nyx cuts them out of the apps' splash screens
 a few seconds after it is shown (only while nobody presses keys). Check:
 `ssh <tv> ls /var/lib/webosbrew/atvhome/autotiles` (`.png` = a logo, `.none` =
 the splash had none, the icon stays). If a logo looks wrong, delete that
@@ -138,7 +138,7 @@ they are replaced when the app's splash changes.
 Then check, and report honestly what you actually verified:
 
 - `tools/screenshot.sh` shows the home screen (only if nobody is watching).
-- Ask them to press Home: TV Home appears, without LG's screen first.
+- Ask them to press Home: LG-Nyx appears, without LG's screen first.
 - After 2 to 3 minutes: `ssh <tv> cat /tmp/debloat.state` says `applied`,
   `ssh <tv> cat /tmp/app-trim.log` lists the preloaded apps it closed.
 - Ask them to power the TV off and on once: everything must come back by

@@ -8,14 +8,14 @@ on HDMI eARC with one press, and wakes it.
 
 | | |
 |---|---|
-| Installer | **AV receiver button** (`AVR`), part of TV Home |
+| Installer | **AV receiver button** (`AVR`), part of LG-Nyx |
 | Switch | Settings, **Features**, **AV receiver button** (on when chosen in the installer) |
-| On the TV | nothing beyond TV Home itself (the switch is `avrButton` in the config) |
+| On the TV | nothing beyond LG-Nyx itself (the switch is `avrButton` in the config) |
 | Removed by | unticking it in `install.sh` |
 
 ## Using it
 
-Press the speaker button at the top left. TV Home shows whether the TV
+Press the speaker button at the top left. LG-Nyx shows whether the TV
 switched the sound output.
 
 ## Why

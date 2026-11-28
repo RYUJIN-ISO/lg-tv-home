@@ -6,9 +6,9 @@ scene in Home Assistant (by default `scene.movie`), the next press another one
 
 | | |
 |---|---|
-| Installer | **Home Assistant lights** (`HA`), part of TV Home |
+| Installer | **Home Assistant lights** (`HA`), part of LG-Nyx |
 | Switch | Settings, **Features**, **Home Assistant lights** |
-| On the TV | `ha.py` in TV Home's app folder; address and token in `/var/lib/webosbrew/atvhome/ha.json` (root only) |
+| On the TV | `ha.py` in LG-Nyx's app folder; address and token in `/var/lib/webosbrew/atvhome/ha.json` (root only) |
 
 ## Setup
 
@@ -17,7 +17,7 @@ in Home Assistant, your profile, **Security**, **Long-lived access tokens**,
 **Create token**. `install.sh` asks for the address (for example
 `http://192.168.0.10:8123`) and the token. The token goes to the TV only (on
 stdin over SSH, then into `ha.json`, readable by root only), never into
-`setup.conf`, the TV Home config or the page.
+`setup.conf`, the LG-Nyx config or the page.
 
 Settings, **Features**, **Home Assistant lights**: **First press** and
 **Second press** list Home Assistant's scenes to choose from.

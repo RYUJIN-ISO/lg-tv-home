@@ -31,7 +31,7 @@ rotation in USB imports too.
 ## Pictures copied in directly
 
 USB imports are scaled to about 18 megapixels; pictures copied straight into
-`wallpapers/` are not (nor turned upright, nor given a preview). TV Home
+`wallpapers/` are not (nor turned upright, nor given a preview). LG-Nyx
 could check the folder and do that itself.
 
 ## Free space guard for imports

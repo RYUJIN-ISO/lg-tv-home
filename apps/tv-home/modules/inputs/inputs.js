@@ -1,4 +1,4 @@
-// Inputs menu for TV Home (Settings > Features > Inputs menu). The menu itself
+// Inputs menu for LG-Nyx (Settings > Features > Inputs menu). The menu itself
 // is its own small app, com.iso.inputs (apps/inputs-overlay): an overlay
 // window, so it opens over any input or app without switching away. This
 // module puts it on the AI (mic) button (a switch here, written into the
@@ -9,7 +9,7 @@
   var AI_KEY = 'Key_webOS_Voice';
   var aiState = { known: false, mapper: false, on: false };
 
-  // Ours: the overlay, or TV Home's own menu from 0.33 ({inputs: true}).
+  // Ours: the overlay, or LG-Nyx's own menu from 0.33 ({inputs: true}).
   function isOurs(a) { return !!a && (a.app === INPUTS_APP || (a.app === APP_ID && !!(a.params || {}).inputs)); }
 
   function readMap(cb) {
@@ -40,7 +40,7 @@
     });
   }
 
-  // Buttons still set to TV Home's old in-app menu go to the overlay.
+  // Buttons still set to LG-Nyx's old in-app menu go to the overlay.
   function migrate() {
     readMap(function (map) {
       if (!map) return;

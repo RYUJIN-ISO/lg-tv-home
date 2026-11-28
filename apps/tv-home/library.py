@@ -1,8 +1,8 @@
-# Where TV Home's picture library lives, shared by usb.py and phone.py.
+# Where LG-Nyx's picture library lives, shared by usb.py and phone.py.
 #
 # LIB is on the app partition (several GB free), next to the apps but outside
-# every app folder, so reinstalling or removing TV Home never touches it.
-# cache.js hard-links the pictures into TV Home's cache/ (the web runtime
+# every app folder, so reinstalling or removing LG-Nyx never touches it.
+# cache.js hard-links the pictures into LG-Nyx's cache/ (the web runtime
 # loads nothing from outside the app folder and follows no symlinks out of
 # it; a hard link is the file itself), so each picture is stored once.
 # Earlier versions kept the library in OLD on /var (under 1 GB, shared with

@@ -1,4 +1,4 @@
-// TV Home: an Apple TV style home screen for rooted LG webOS TVs
+// LG-Nyx: an Apple TV style home screen for rooted LG webOS TVs
 // (com.iso.atvhome, the TV's default "home" app).
 //
 // Data comes from launchpoints.sh, run as root through Homebrew Channel's
@@ -14,7 +14,7 @@
 
 var APP_ID = 'com.iso.atvhome';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP_ID + '/';
-var VERSION = '0.43.0';
+var VERSION = '0.43.1';
 // The same page loaded by the Frame Overlay app (com.iso.frameoverlay, see
 // apps/frame-overlay): only the Picture Frame, in an overlay window over the
 // app on screen (music keeps playing under it). No home screen at all.
@@ -821,7 +821,7 @@ function renderTile(entry) {
 // LG's icons are at most 192 px, drawn at 384 on the 4K screen, so they look
 // soft. Most apps' splash screens (1920x1080) show the logo large: cut out
 // once here, saved on the TV by autotile.py, it replaces the icon (cache.js
-// hands over `_logo` from then on). One app at a time while TV Home sits
+// hands over `_logo` from then on). One app at a time while LG-Nyx sits
 // still: about 100 ms each, a first run only.
 var logoQueue = [], logoBusy = false, logoTried = {}, logoMade = 0, lastKeyAt = 0;
 var AUTOTILE = 'python3 ' + APP_DIR + 'autotile.py ';
@@ -884,7 +884,7 @@ function nextLogo() {
 // The TV's decoder refuses the full pictures in the background (img.decode():
 // 71 of 72 on the TV), so the gallery showed the soft preview, then hitched
 // while the whole 4000 px picture was drawn. Each picture gets a copy at the
-// screen's own size (fits 3840x2160), made once here while TV Home sits
+// screen's own size (fits 3840x2160), made once here while LG-Nyx sits
 // still, like the logos: one picture at a time, sent in parts (sh appends
 // them: no Python per part) and saved by usb.py screen on the app partition.
 // cache.js hands it over as `screen`; pictures without one have `scrSig`.
@@ -1351,7 +1351,7 @@ function rotateMin() { var m = +cfg().rotateMin; return ROTATE_MINS.indexOf(m) >
 
 // Rotate wallpaper (Settings > Look): every rotateMin minutes the next picture, from
 // Favourites when it holds two or more, else from all pictures. Checked by the
-// clock tick and when TV Home is shown again, so after an app it comes back
+// clock tick and when LG-Nyx is shown again, so after an app it comes back
 // with a new picture if its time is up. Not while a menu is open (the
 // picture library would change under the person) and not with None chosen.
 // The change is a plain swap: fading a 4K picture costs too much on the TV.
@@ -1404,7 +1404,7 @@ function applyLook() {
 
 // The wallpaper is an <img> in #wall, decoded before it is shown. As a CSS
 // background the TV decoded it while painting, on the page's own thread: a
-// 4K picture froze TV Home for 2-3 s. img.decode() works in the background,
+// 4K picture froze LG-Nyx for 2-3 s. img.decode() works in the background,
 // and the old picture stays until the new one is ready. place(img) sizes it.
 function showWallpaper(wall, url, place) {
   var img = wall.querySelector('img');
@@ -1769,7 +1769,7 @@ var INFO = {
     { en: 'Turn: a quarter to the right', de: 'Drehen: eine Vierteldrehung nach rechts' },
     { en: 'The file stays whole · ✂ cuts it for good (asks first)', de: 'Die Datei bleibt ganz · ✂ schneidet sie endgültig (fragt vorher)' }
   ] },
-  settings: { title: { en: 'TV Home', de: 'TV Home' }, lines: [
+  settings: { title: { en: 'LG-Nyx', de: 'LG-Nyx' }, lines: [
     { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
     { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
     { en: '{back} first row', de: '{back} erste Reihe' }
@@ -2133,7 +2133,7 @@ function openSettings() {
       ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, action: openFeatures }] : [],
         hook('settingsRows'), [
         { info: true, label: t('tip') },
-        { info: true, label: 'TV Home ' + VERSION }
+        { info: true, label: 'LG-Nyx ' + VERSION }
       ]);
     }
   });
@@ -3379,9 +3379,9 @@ function load() {
   });
 }
 
-// Inputs changing while TV Home is on screen: LG adds or renames an input's
+// Inputs changing while LG-Nyx is on screen: LG adds or renames an input's
 // card (a PC on HDMI 4 becomes "PC") when a device is plugged in, and that
-// only reached the home screen the next time TV Home was shown.
+// only reached the home screen the next time LG-Nyx was shown.
 // listLaunchPoints can't be subscribed to from here, the input status can:
 // a new device, name or plug state -> load again (twice: LG writes the card
 // a moment after the input changed). Every update goes to modules too
@@ -3480,7 +3480,7 @@ mainGrid = new Grid({
 // The page starts under a black cover (#cover) that fades out once the first
 // screen is complete: the wallpaper loaded and every card's logo drawn. At
 // boot the TV is busy for a while, and without it the wallpaper and the cards
-// filled in one by one. Images TV Home draws from (probes, not in the page)
+// filled in one by one. Images LG-Nyx draws from (probes, not in the page)
 // are counted with track(); <img> elements in the page are checked directly.
 var revealed = false, pendingImages = 0, haveApps = false;
 

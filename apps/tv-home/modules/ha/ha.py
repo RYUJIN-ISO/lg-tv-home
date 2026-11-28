@@ -1,4 +1,4 @@
-# Home Assistant lights for TV Home (run as root via exec): the Light button
+# Home Assistant lights for LG-Nyx (run as root via exec): the Light button
 # turns on one of two scenes, the other one at the next press.
 #   python3 ha.py status            {setup, url, a, b, mode}  (never the token)
 #   python3 ha.py toggle            the other scene than last time; prints its entity

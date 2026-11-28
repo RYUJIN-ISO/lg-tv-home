@@ -1,10 +1,10 @@
-# lg-tv-home
+# LG-Nyx
 
 A calmer, faster home screen for rooted LG webOS TVs, in the style of the
 Apple TV, plus switches for LG's tracking and bloat. Pick only the parts you
 want; everything can be undone.
 
-![TV Home with Glass cards](docs/screenshot-glass.jpg)
+![LG-Nyx with Glass cards](docs/screenshot-glass.jpg)
 
 <sub>With a wallpaper of your own. Out of the box it looks like [this](docs/screenshot.jpg).</sub>
 
@@ -18,7 +18,7 @@ want; everything can be undone.
 
 | | |
 |---|---|
-| **TV Home** | Large app cards with sharp logos, on dark glass or in brand colours; folders; your own wallpapers, a new one every 5 to 60 minutes if you like; a smooth 60 fps |
+| **LG-Nyx** | Large app cards with sharp logos, on dark glass or in brand colours; folders; your own wallpapers, a new one every 5 to 60 minutes if you like; a smooth 60 fps |
 | [Pictures](docs/FEATURES.md#pictures) | Your own pictures from a phone (QR code, duplicates spotted) or USB; crop, turn, sort, a fullscreen gallery |
 | [Picture Frame](docs/modules/picture-frame.md) | Your pictures full screen like a framed picture, optionally instead of LG's screensaver; music keeps playing underneath |
 | [Plex](docs/modules/plex.md) | Continue Watching above the apps; OK resumes at once |
@@ -32,7 +32,7 @@ want; everything can be undone.
 | [App trimming](docs/modules/app-trim.md) | Two apps in memory instead of LG's five or six preloads |
 | [Telnet off](docs/modules/telnet-off.md) | Closes the passwordless root shell that rooting leaves open |
 
-Everything except TV Home is a module: choose them in the installer, switch
+Everything except LG-Nyx is a module: choose them in the installer, switch
 installed ones on and off on the TV (Settings, Features).
 
 ## Install
@@ -41,8 +41,8 @@ Your TV must be rooted with SSH access first: [Before you start](docs/PREREQUISI
 Then, on a Linux or macOS computer in the same network:
 
 ```bash
-git clone https://github.com/RYUJIN-ISO/lg-tv-home.git
-cd lg-tv-home
+git clone https://github.com/RYUJIN-ISO/lg-nyx.git
+cd lg-nyx
 ./install.sh
 ```
 
@@ -56,7 +56,7 @@ Pi-hole user, minimal). Nothing changes until you confirm.
 
 ## Documentation
 
-[All documentation](docs/README.md): using TV Home, every module in detail
+[All documentation](docs/README.md): using LG-Nyx, every module in detail
 (what it changes on the TV, how it works), troubleshooting.
 
 Tested on an **LG OLED 2024 (OLED65G49LS) with webOS 25 (10.3.1)**. Other
