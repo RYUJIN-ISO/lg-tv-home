@@ -1280,6 +1280,48 @@ function applyGrid() {
   document.body.classList.toggle('bar', barCfg().on);
   var views = document.querySelectorAll('#page, .folderView:not(.picker)');
   for (var i = 0; i < views.length; i++) paintBar(views[i]);
+  setRootVar('--neon', BAR_COLORS[barCfg().color]);   // the menus' selection (neon edge)
+}
+
+// A variable on the root restyles the whole page: only when it changes.
+var rootVars = {};
+function setRootVar(name, value) {
+  if (rootVars[name] === value) return;
+  rootVars[name] = value;
+  if (value) document.documentElement.style.setProperty(name, value);
+  else document.documentElement.style.removeProperty(name);
+}
+
+// The Settings pages take their tint from the wallpaper: its average colour,
+// measured once per picture from its preview (8x8), kept in localStorage.
+var TINT_KEY = 'atvhome.tints', tints = {};
+try { tints = JSON.parse(localStorage.getItem(TINT_KEY) || '{}') || {}; } catch (e) {}
+function tintFrom(wp) {
+  if (!wp) { setRootVar('--tint', ''); return; }
+  var src = picThumb(wp);
+  if (tints[src]) { setRootVar('--tint', tints[src]); return; }
+  var img = new Image();
+  img.onload = function () {
+    img.onload = img.onerror = null;
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 8;
+      var g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 8, 8);
+      var d = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+      for (var i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
+      var rgb = sum.map(function (v) { return Math.round(v / 64); });
+      // a little more colour, so a muted picture still tints
+      var m = (rgb[0] + rgb[1] + rgb[2]) / 3;
+      rgb = rgb.map(function (v) { return Math.max(0, Math.min(255, Math.round(m + (v - m) * 1.6))); });
+      tints[src] = 'rgb(' + rgb.join(',') + ')';
+      if (Object.keys(tints).length > 200) tints = {};
+      try { localStorage.setItem(TINT_KEY, JSON.stringify(tints)); } catch (e) {}
+      setRootVar('--tint', tints[src]);
+    } catch (e) {}
+    img.src = '';
+  };
+  img.onerror = function () { img.onload = img.onerror = null; };
+  img.src = src;
 }
 
 // The bar's colour and brightness live on the views with tiles, not on
@@ -1302,7 +1344,32 @@ function barCfg() {
 // end (lookRows); their own settings live under Settings > Features.
 var CARD_STYLES = ['glass', 'color'];
 function openLook() {
-  menu({ title: function () { return t('look'); }, rows: lookRows });
+  menu({ title: function () { return t('look'); }, rows: lookRows, live: lookPreview });
+}
+
+// Look's live preview: the home screen in small (wallpaper, two rows of
+// cards in the chosen style and spacing, the focus bar or the name, the
+// clock), redrawn with every change. Plain elements, a few ms.
+function lookPreview(box) {
+  var c = cfg(), b = barCfg(), K = 0.24, wp = null;
+  state.wallpapers.forEach(function (w) { if (w.name === c.wallpaper) wp = w; });
+  if (!wp && c.wallpaper !== 'none') wp = state.wallpapers[0];
+  box.style.backgroundImage = wp ? 'url("' + picThumb(wp) + '")' : 'none';
+  var rowH = TILE_H + Math.max(ROW_GAPS[c.rowGap] || ROW_GAPS.even, c.names ? NAME_GAP : 0);
+  var html = c.clock ? '<div class="lclock">' + document.getElementById('clock').textContent + '</div>' : '';
+  var apps = mainGrid.entries.filter(function (e) { return e.type === 'app' || e.type === 'folder'; }).slice(0, 10);
+  apps.forEach(function (e, i) {
+    var x = 72 + (i % 5) * (320 + 44), y = GRID_TOP + Math.floor(i / 5) * rowH;
+    var logo = e.type === 'app' ? (e.logo || e.tile || e.icon) : '';
+    var bg = c.cards === 'color' ? (e.color || '#2a2a2e') : '';
+    html += '<div class="lcard' + (c.cards === 'color' ? ' col' : '') + (i ? '' : ' on') + '" style="left:' + x * K + 'px;top:' + y * K +
+      'px;width:' + 320 * K + 'px;height:' + TILE_H * K + 'px' + (bg ? ';background:' + bg : '') + '">' +
+      (logo ? '<img src="' + logo + '" alt="">' : '') + '</div>';
+    if (!i && c.names) html += '<div class="lname" style="left:' + x * K + 'px;top:' + (y + TILE_H + 10) * K + 'px;width:' + 320 * K + 'px">' + esc(e.title || e.name || '') + '</div>';
+    if (!i && b.on && !c.names) html += '<div class="lbar" style="left:' + (x + 60) * K + 'px;top:' + (y + TILE_H + 16) * K + 'px;width:' + 200 * K +
+      'px;background:' + BAR_COLORS[b.color] + ';opacity:' + (b.bri / 100) + '"></div>';
+  });
+  box.innerHTML = html;
 }
 
 // (also the preview of Look on the Settings page)
@@ -1393,6 +1460,7 @@ function applyLook() {
   state.wallpapers.forEach(function (w) { if (w.name === c.wallpaper) wp = w; });
   if (!wp && c.wallpaper !== 'none' && state.wallpapers.length) wp = state.wallpapers[0];
   wall.classList.toggle('none', !wp);
+  tintFrom(wp);
   // The picture's crop, if it has one (else cover, centred).
   var crop = wp && cropOf(wp.name);
   if (crop && !crop.r) {                // older crops: learn the picture's shape once
@@ -1563,6 +1631,9 @@ function openFolder(id) {
 // spec: { title, sub, sheet, info (INFO id for the small "i"), onFocus, onClose,
 //         rows: function () -> [{label, value, chevron, check, danger, info, off, action}] }
 // off: greyed out and skipped (a feature's settings while it is switched off).
+// A short info row is a section label (In folders, Filter), shown in small caps.
+function isSection(r) { return r.info && r.label.length <= 24 && r.label.indexOf('{') < 0; }
+
 // Settings and what opens from it are pages (spec.page, and every menu
 // opened from a page): fullscreen, two columns. Settings itself: its rows on
 // the left, on the right what the focused one holds (row.preview()). Deeper:
@@ -1593,12 +1664,29 @@ function menu(spec) {
   function paintSide() {
     var side = page && panel.querySelector('.pside');
     if (!side) return;
-    var list, sel = -1;
-    if (parent) { list = parent.spec.rows().filter(function (r) { return !r.info; }); sel = list.map(function (r) { return r.label; }).indexOf((parent.rows[parent.focus] || {}).label); }
-    else { var r = view.rows[view.focus]; list = r && r.preview ? r.preview() : []; }
     panel.classList.toggle('single', !parent && !view.rows.some(function (x) { return x.preview; }));
-    side.innerHTML = list.map(function (r, i) {
-      return '<div class="prow' + (i === sel ? ' sel' : '') + (r.info ? ' info' : '') + (r.off ? ' off' : '') + '">' +
+    if (!parent) {
+      // Settings: every row's preview drawn once, stacked; a step only shows
+      // another one (drawing a new preview per step stalled the TV ~150 ms).
+      side.innerHTML = view.rows.map(function (r) {
+        return '<div class="pv">' + (r.preview ? sideRows(r.preview(), -1) : '') + '</div>';
+      }).join('');
+      showPreview();
+      return;
+    }
+    var list = parent.spec.rows().filter(function (r) { return !r.info; });
+    var sel = list.map(function (r) { return r.label; }).indexOf((parent.rows[parent.focus] || {}).label);
+    side.innerHTML = sideRows(list, sel);
+    // spec.live(box): a live picture of what the menu changes (Look).
+    if (spec.live) { side.insertAdjacentHTML('beforeend', '<div class="plive"></div>'); spec.live(side.lastChild); }
+  }
+  function showPreview() {
+    var pvs = page && !parent ? panel.querySelectorAll('.pside .pv') : [];
+    for (var i = 0; i < pvs.length; i++) pvs[i].classList.toggle('on', i === view.focus);
+  }
+  function sideRows(list, sel) {
+    return list.map(function (r, i) {
+      return '<div class="prow' + (i === sel ? ' sel' : '') + (r.info ? ' info' + (isSection(r) ? ' sect' : '') : '') + (r.off ? ' off' : '') + '">' +
         (r.icon || '') + '<span>' + (r.info ? hintHTML(r.label) : esc(labelText(r))) + '</span>' +
         (r.value !== undefined ? '<span class="val">' + esc(r.value) + '</span>' : '') +
         (r.chevron ? '<span class="chev">›</span>' : '') + '</div>';
@@ -1647,9 +1735,14 @@ function menu(spec) {
       panel.appendChild(view.ibtn);
     }
     var list = panel.querySelector('.rows');
+    // The selection: one element behind the rows that glides to the focused
+    // one (a transform: no row repaints; its glow is drawn once).
+    view.hl = document.createElement('div');
+    view.hl.className = 'hl';
+    list.appendChild(view.hl);
     view.rows.forEach(function (r, i) {
       var row = document.createElement('div');
-      row.className = 'row' + (r.info ? ' info' : '') + (r.danger ? ' danger' : '') + (r.off ? ' off' : '');
+      row.className = 'row' + (r.info ? ' info' + (isSection(r) ? ' sect' : '') : '') + (r.danger ? ' danger' : '') + (r.off ? ' off' : '');
       var lab = document.createElement('span');
       if (r.info) lab.innerHTML = hintHTML(r.label);
       else lab.textContent = labelText(r);
@@ -1668,7 +1761,7 @@ function menu(spec) {
       }
       list.appendChild(row);
     });
-    if (parent) paintSide();
+    if (page) paintSide();
     var f = view.focus;
     if (!view.rows[f] || view.rows[f].info || view.rows[f].off) f = selectable(Math.min(f, view.rows.length - 1), -1);
     if (f < 0) f = selectable(0, 1);
@@ -1681,6 +1774,7 @@ function menu(spec) {
     if (view.ibtn) view.ibtn.classList.toggle('focus', on);
     var row = panel.querySelectorAll('.row')[view.focus];
     if (row) row.classList.toggle('focus', !on);
+    if (view.hl) view.hl.style.opacity = on ? 0 : '';
   }
 
   function selectable(from, dir) {
@@ -1692,6 +1786,17 @@ function menu(spec) {
     return i >= 0 ? i : selectable(dir > 0 ? 0 : view.rows.length - 1, dir);
   }
 
+  function placeHl(row) {
+    var hl = view.hl;
+    if (!hl || !row) return;
+    var first = !hl.placed;
+    if (first) hl.style.transition = 'none';   // (no glide from the top when a menu opens)
+    hl.style.transform = 'translate3d(0,' + row.offsetTop + 'px,0)';
+    var h = row.offsetHeight + 'px';
+    if (hl.style.height !== h) hl.style.height = h;
+    if (first) { hl.placed = true; void hl.offsetHeight; hl.style.transition = ''; }
+  }
+
   view.setFocus = function (i) {
     if (i < 0) return;
     if (view.infoFocus) infoFocus(false);
@@ -1699,8 +1804,9 @@ function menu(spec) {
     if (rows[view.focus]) rows[view.focus].classList.remove('focus');
     view.focus = i;
     if (rows[i]) rows[i].classList.add('focus');
+    placeHl(rows[i]);
     if (spec.onFocus) spec.onFocus(view.rows[i]);
-    if (page && !parent) paintSide();
+    showPreview();
     // Keep the focused row visible in long lists.
     // Keep the focused row centred in the clipped list area.
     var list = panel.querySelector('.rows');
