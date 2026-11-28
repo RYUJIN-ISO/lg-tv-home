@@ -1,4 +1,4 @@
-// Home Assistant lights for LG-Nyx: a Light button at the top left that
+// Home Assistant lights for NYX: a Light button at the top left that
 // turns on one scene (Movie) and at the next press the other (Relaxed), and
 // Settings > Features > Home Assistant lights to choose the two scenes.
 // ha.py (root, through exec) talks to Home Assistant; its address and token

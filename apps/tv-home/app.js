@@ -1,4 +1,4 @@
-// LG-Nyx: an Apple TV style home screen for rooted LG webOS TVs
+// NYX: an Apple TV style home screen for rooted LG webOS TVs
 // (com.iso.atvhome, the TV's default "home" app).
 //
 // Data comes from launchpoints.sh, run as root through Homebrew Channel's
@@ -14,7 +14,7 @@
 
 var APP_ID = 'com.iso.atvhome';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP_ID + '/';
-var VERSION = '0.43.1';
+var VERSION = '0.44.0';
 // The same page loaded by the Frame Overlay app (com.iso.frameoverlay, see
 // apps/frame-overlay): only the Picture Frame, in an overlay window over the
 // app on screen (music keeps playing under it). No home screen at all.
@@ -53,6 +53,7 @@ var DEFAULT_CONFIG = {
   names: false,      // app name under the focused card on the home screen and in folders
   rowGap: 'even',    // Settings > Row spacing: a key of ROW_GAPS
   bar: { on: true, color: 'white', bri: 80 },   // Settings > Focus bar (under the focused card while names are off)
+  logos: {},           // app key -> 'icon': the card shows the app's icon instead of the sharp logo
   crops: {},           // picture name -> 16:9 crop {x, y, w, r} (see library())
   pictureFolders: [],  // [{id, name, items: [picture names]}]
   favourites: [],      // picture names; the built-in Favourites folder (id 'fav')
@@ -220,12 +221,12 @@ function claim(name) {
 // English is the default; German is selectable in the settings.
 var STRINGS = {
   en: {
-    settings: 'Settings', settingsTitle: 'Home Screen', language: 'Language',
+    settings: 'Settings', settingsTitle: 'Settings', pageKeys: '{arrows} move · {ok} open · {back} close', help: 'Help', pageKeysChild: '{arrows} move · {ok} select · {back} back', language: 'Language',
     wallpaper: 'Wallpaper',
     none: 'None',
     newFolder: 'New Folder',
     editHome: 'Organize Apps', addApps: 'Add Apps', homeAppsTitle: 'Apps on the home screen', editHint: '{ok} options · {hold} move · {back} done',
-    removeFromHome: 'Remove from Home Screen',
+    removeFromHome: 'Remove from Home Screen', logo: 'Logo', logoSharp: 'Sharp', logoIcon: 'App icon',
     uninstall: 'Uninstall', uninstallApps: 'Uninstall Apps', uninstallSub: 'Apps that can be removed from the TV.',
     uninstallQ: 'Uninstall {0}?', uninstallNQ: 'Uninstall {0} apps?', uninstallYes: 'Uninstall',
     uninstallWarn: 'The app and its data are removed. To reinstall it, unlock App-Updates and use the LG Content Store.',
@@ -269,12 +270,12 @@ var STRINGS = {
     favourites: 'Favourites', favourite: 'Favourite', cutQ: 'Crop permanently?', cutSub: 'Everything outside the frame is deleted from the TV. This can\'t be undone.', cutYes: 'Crop Permanently', cutting: 'Cropping the picture …', turning: 'Turning the picture …', deletePicture: 'Delete Picture', deletePictureQ: 'Delete picture?', deletePictureSub: 'It is removed from the TV and from all folders. This can\'t be undone.', deleteYes: 'Delete', deleteFailed: 'Could not delete the picture.'
   },
   de: {
-    settings: 'Einstellungen', settingsTitle: 'Startbildschirm', language: 'Sprache',
+    settings: 'Einstellungen', settingsTitle: 'Einstellungen', pageKeys: '{arrows} bewegen · {ok} öffnen · {back} schließen', help: 'Hilfe', pageKeysChild: '{arrows} bewegen · {ok} auswählen · {back} zurück', language: 'Sprache',
     wallpaper: 'Hintergrundbild',
     none: 'Keines',
     newFolder: 'Neuer Ordner',
     editHome: 'Apps organisieren', addApps: 'Apps hinzufügen', homeAppsTitle: 'Apps auf dem Startbildschirm', editHint: '{ok} Optionen · {hold} verschieben · {back} fertig',
-    removeFromHome: 'Vom Startbildschirm entfernen',
+    removeFromHome: 'Vom Startbildschirm entfernen', logo: 'Logo', logoSharp: 'Scharf', logoIcon: 'App-Symbol',
     uninstall: 'Deinstallieren', uninstallApps: 'Apps deinstallieren', uninstallSub: 'Apps, die vom Fernseher entfernt werden können.',
     uninstallQ: '{0} deinstallieren?', uninstallNQ: '{0} Apps deinstallieren?', uninstallYes: 'Deinstallieren',
     uninstallWarn: 'Die App und ihre Daten werden entfernt. Zum Neu-Installieren App-Updates entsperren und den LG Content Store nutzen.',
@@ -386,6 +387,7 @@ function buildApps() {
       title: lp.title || lp.id, icon: lp._icon || '', tile: lp._tile || '', color: cardColor(lp),
       logo: lp._logo || '', splash: lp._splash || '', sig: lp._sig || ''
     });
+    pickLogo(apps[key]);
     appOrder.push(key);
   });
   state.installed.filter(function (a) { return !lpIds[a.id] && NEVER_SHOW.indexOf(a.id) < 0; })
@@ -398,6 +400,7 @@ function buildApps() {
         title: a.title, icon: a._icon || '', tile: a._tile || '', color: cardColor(a),
         logo: a._logo || '', splash: a._splash || '', sig: a._sig || ''
       });
+      pickLogo(apps[key]);
       appOrder.push(key);
     });
   // Cards modules put on the home screen (the Picture Frame): they move, go
@@ -407,6 +410,13 @@ function buildApps() {
     apps[a.key] = a;
     appOrder.push(a.key);
   });
+}
+
+// Settings per app (Organize, OK on an app, Logo): the sharp logo cut from
+// the splash screen, or the app's own icon (Apple TV's colourful one).
+function pickLogo(app) {
+  app.cutLogo = app.logo;
+  if ((cfg().logos || {})[app.key] === 'icon') app.logo = '';
 }
 
 function folderOf(key) {
@@ -752,6 +762,23 @@ var ICONS = {
   apps: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>',
 };
+// Small line icons on the rows of the Settings pages (row.icon).
+function ri(d) { return '<svg class="ri" viewBox="0 0 24 24" fill="currentColor"><path d="' + d + '"/></svg>'; }
+var RI = {
+  help: ri('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z'),
+  language: ri('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z'),
+  look: ri('M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'),
+  features: ri('M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z'),
+  wallpaper: ri('M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'),
+  rotate: ri('M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
+  timer: ri('M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z'),
+  cards: ri('M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z'),
+  spacing: ri('M4 5h16v2H4zm0 6h16v2H4zm0 6h16v2H4z'),
+  selected: ri('M6 3h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v9h12V5zM5 19h14v2H5z'),
+  colour: ri('M12 3.1 6.3 8.8a8 8 0 1 0 11.4 0zM12 19a5 5 0 0 1-5-5h10a5 5 0 0 1-5 5z'),
+  brightness: ri('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0z'),
+  clock: ri('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z')
+};
 var GEAR = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
 
 function renderTile(entry) {
@@ -821,7 +848,7 @@ function renderTile(entry) {
 // LG's icons are at most 192 px, drawn at 384 on the 4K screen, so they look
 // soft. Most apps' splash screens (1920x1080) show the logo large: cut out
 // once here, saved on the TV by autotile.py, it replaces the icon (cache.js
-// hands over `_logo` from then on). One app at a time while LG-Nyx sits
+// hands over `_logo` from then on). One app at a time while NYX sits
 // still: about 100 ms each, a first run only.
 var logoQueue = [], logoBusy = false, logoTried = {}, logoMade = 0, lastKeyAt = 0;
 var AUTOTILE = 'python3 ' + APP_DIR + 'autotile.py ';
@@ -884,7 +911,7 @@ function nextLogo() {
 // The TV's decoder refuses the full pictures in the background (img.decode():
 // 71 of 72 on the TV), so the gallery showed the soft preview, then hitched
 // while the whole 4000 px picture was drawn. Each picture gets a copy at the
-// screen's own size (fits 3840x2160), made once here while LG-Nyx sits
+// screen's own size (fits 3840x2160), made once here while NYX sits
 // still, like the logos: one picture at a time, sent in parts (sh appends
 // them: no Python per part) and saved by usb.py screen on the app partition.
 // cache.js hands it over as `screen`; pictures without one have `scrSig`.
@@ -1264,6 +1291,48 @@ function applyGrid() {
   document.body.classList.toggle('bar', barCfg().on);
   var views = document.querySelectorAll('#page, .folderView:not(.picker)');
   for (var i = 0; i < views.length; i++) paintBar(views[i]);
+  setRootVar('--neon', BAR_COLORS[barCfg().color]);   // the menus' selection (neon edge)
+}
+
+// A variable on the root restyles the whole page: only when it changes.
+var rootVars = {};
+function setRootVar(name, value) {
+  if (rootVars[name] === value) return;
+  rootVars[name] = value;
+  if (value) document.documentElement.style.setProperty(name, value);
+  else document.documentElement.style.removeProperty(name);
+}
+
+// The Settings pages take their tint from the wallpaper: its average colour,
+// measured once per picture from its preview (8x8), kept in localStorage.
+var TINT_KEY = 'atvhome.tints', tints = {};
+try { tints = JSON.parse(localStorage.getItem(TINT_KEY) || '{}') || {}; } catch (e) {}
+function tintFrom(wp) {
+  if (!wp) { setRootVar('--tint', ''); return; }
+  var src = picThumb(wp);
+  if (tints[src]) { setRootVar('--tint', tints[src]); return; }
+  var img = new Image();
+  img.onload = function () {
+    img.onload = img.onerror = null;
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 8;
+      var g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 8, 8);
+      var d = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+      for (var i = 0; i < d.length; i += 4) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
+      var rgb = sum.map(function (v) { return Math.round(v / 64); });
+      // a little more colour, so a muted picture still tints
+      var m = (rgb[0] + rgb[1] + rgb[2]) / 3;
+      rgb = rgb.map(function (v) { return Math.max(0, Math.min(255, Math.round(m + (v - m) * 1.6))); });
+      tints[src] = 'rgb(' + rgb.join(',') + ')';
+      if (Object.keys(tints).length > 200) tints = {};
+      try { localStorage.setItem(TINT_KEY, JSON.stringify(tints)); } catch (e) {}
+      setRootVar('--tint', tints[src]);
+    } catch (e) {}
+    img.src = '';
+  };
+  img.onerror = function () { img.onload = img.onerror = null; };
+  img.src = src;
 }
 
 // The bar's colour and brightness live on the views with tiles, not on
@@ -1286,72 +1355,97 @@ function barCfg() {
 // end (lookRows); their own settings live under Settings > Features.
 var CARD_STYLES = ['glass', 'color'];
 function openLook() {
-  var SEL = ['bar', 'name', 'none'];
-  menu({
-    title: function () { return t('look'); },
-    rows: function () {
+  menu({ title: function () { return t('look'); }, rows: lookRows, live: lookPreview });
+}
+
+// Look's live preview: the home screen in small (wallpaper, two rows of
+// cards in the chosen style and spacing, the focus bar or the name, the
+// clock), redrawn with every change. Plain elements, a few ms.
+function lookPreview(box) {
+  var c = cfg(), b = barCfg(), K = 0.24, wp = null;
+  state.wallpapers.forEach(function (w) { if (w.name === c.wallpaper) wp = w; });
+  if (!wp && c.wallpaper !== 'none') wp = state.wallpapers[0];
+  box.style.backgroundImage = wp ? 'url("' + picThumb(wp) + '")' : 'none';
+  var rowH = TILE_H + Math.max(ROW_GAPS[c.rowGap] || ROW_GAPS.even, c.names ? NAME_GAP : 0);
+  var html = c.clock ? '<div class="lclock">' + document.getElementById('clock').textContent + '</div>' : '';
+  var apps = mainGrid.entries.filter(function (e) { return e.type === 'app' || e.type === 'folder'; }).slice(0, 10);
+  apps.forEach(function (e, i) {
+    var x = 72 + (i % 5) * (320 + 44), y = GRID_TOP + Math.floor(i / 5) * rowH;
+    var logo = e.type === 'app' ? (e.logo || e.tile || e.icon) : '';
+    var bg = c.cards === 'color' ? (e.color || '#2a2a2e') : '';
+    html += '<div class="lcard' + (c.cards === 'color' ? ' col' : '') + (i ? '' : ' on') + '" style="left:' + x * K + 'px;top:' + y * K +
+      'px;width:' + 320 * K + 'px;height:' + TILE_H * K + 'px' + (bg ? ';background:' + bg : '') + '">' +
+      (logo ? '<img src="' + logo + '" alt="">' : '') + '</div>';
+    if (!i && c.names) html += '<div class="lname" style="left:' + x * K + 'px;top:' + (y + TILE_H + 10) * K + 'px;width:' + 320 * K + 'px">' + esc(e.title || e.name || '') + '</div>';
+    if (!i && b.on && !c.names) html += '<div class="lbar" style="left:' + (x + 60) * K + 'px;top:' + (y + TILE_H + 16) * K + 'px;width:' + 200 * K +
+      'px;background:' + BAR_COLORS[b.color] + ';opacity:' + (b.bri / 100) + '"></div>';
+  });
+  box.innerHTML = html;
+}
+
+// (also the preview of Look on the Settings page)
+function lookRows() {
+      var SEL = ['bar', 'name', 'none'];
       var c = cfg(), b = barCfg();
       var sel = c.names ? 'name' : b.on ? 'bar' : 'none';
       function setBar(key, value) { c.bar = barCfg(); c.bar[key] = value; saveConfig(); applyGrid(); refreshTop(); }
       var rows = [
-        { label: t('wallpaper'), value: wallpaperLabel(), chevron: true, action: function () { openPictures(WALLPAPER); } },
+        { label: t('wallpaper'), value: wallpaperLabel(), chevron: true, icon: RI.wallpaper, action: function () { openPictures(WALLPAPER); } },
         stepRow(t('rotateWp'), c.rotate ? t('on') : t('off'), function () {
           c.rotate = !c.rotate; c.rotatedAt = Date.now(); saveConfig(); refreshTop();
-        })
+        }, RI.rotate)
       ].concat(c.rotate ? [
         stepRow(t('rotateEvery'), t('minutes', rotateMin()), function (d) {
           var i = ROTATE_MINS.indexOf(rotateMin()) + d;
           if (i < 0 || i >= ROTATE_MINS.length) return;
           c.rotateMin = ROTATE_MINS[i]; saveConfig(); refreshTop();
-        })
+        }, RI.timer)
       ] : [], [
         stepRow(t('cards'), t(c.cards === 'color' ? 'cardsColor' : 'cardsGlass'), function (d) {
           var i = CARD_STYLES.indexOf(c.cards === 'color' ? 'color' : 'glass') + d;
           if (i < 0 || i >= CARD_STYLES.length) return;
           c.cards = CARD_STYLES[i]; saveConfig(); refreshMain(); refreshTop();
-        }),
+        }, RI.cards),
         stepRow(t('rowSpacing'), t('gap' + c.rowGap.charAt(0).toUpperCase() + c.rowGap.slice(1)), function (d) {
           var i = ROW_GAP_ORDER.indexOf(c.rowGap) + d;
           if (i < 0 || i >= ROW_GAP_ORDER.length) return;
           c.rowGap = ROW_GAP_ORDER[i]; saveConfig(); refreshMain(); refreshTop();
-        }),
+        }, RI.spacing),
         stepRow(t('selectedApp'), t({ bar: 'selBar', name: 'selName', none: 'selNone' }[sel]), function (d) {
           var i = SEL.indexOf(sel) + d;
           if (i < 0 || i >= SEL.length) return;
           c.names = SEL[i] === 'name';
           c.bar = barCfg(); c.bar.on = SEL[i] === 'bar';
           saveConfig(); refreshMain(); refreshTop();
-        })
+        }, RI.selected)
       ]);
       if (sel === 'bar') rows.push(
         stepRow(t('barColor'), t('col_' + b.color), function (d) {
           var i = BAR_ORDER.indexOf(b.color) + d;
           if (i >= 0 && i < BAR_ORDER.length) setBar('color', BAR_ORDER[i]);
-        }),
+        }, RI.colour),
         stepRow(t('barBri'), b.bri + '%', function (d) {
           var v = Math.max(20, Math.min(100, b.bri + d * 10));
           if (v !== b.bri) setBar('bri', v);
-        }));
+        }, RI.brightness));
       rows.push(
         stepRow(t('showClock'), c.clock ? t('on') : t('off'), function () {
           c.clock = !c.clock; saveConfig(); refreshTop();
           document.getElementById('clock').classList.toggle('off', !c.clock);
-        }));
+        }, RI.clock));
       return rows.concat(hook('lookRows'));
-    }
-  });
 }
 
 // Settings rows changed with Left/Right between small arrows.
-function stepRow(label, value, adjust) {
-  return { label: label, value: '‹ ' + value + ' ›', adjust: adjust };
+function stepRow(label, value, adjust, icon) {
+  return { label: label, value: '‹ ' + value + ' ›', adjust: adjust, icon: icon };
 }
 
 function rotateMin() { var m = +cfg().rotateMin; return ROTATE_MINS.indexOf(m) >= 0 ? m : 15; }
 
 // Rotate wallpaper (Settings > Look): every rotateMin minutes the next picture, from
 // Favourites when it holds two or more, else from all pictures. Checked by the
-// clock tick and when LG-Nyx is shown again, so after an app it comes back
+// clock tick and when NYX is shown again, so after an app it comes back
 // with a new picture if its time is up. Not while a menu is open (the
 // picture library would change under the person) and not with None chosen.
 // The change is a plain swap: fading a 4K picture costs too much on the TV.
@@ -1377,6 +1471,7 @@ function applyLook() {
   state.wallpapers.forEach(function (w) { if (w.name === c.wallpaper) wp = w; });
   if (!wp && c.wallpaper !== 'none' && state.wallpapers.length) wp = state.wallpapers[0];
   wall.classList.toggle('none', !wp);
+  tintFrom(wp);
   // The picture's crop, if it has one (else cover, centred).
   var crop = wp && cropOf(wp.name);
   if (crop && !crop.r) {                // older crops: learn the picture's shape once
@@ -1404,7 +1499,7 @@ function applyLook() {
 
 // The wallpaper is an <img> in #wall, decoded before it is shown. As a CSS
 // background the TV decoded it while painting, on the page's own thread: a
-// 4K picture froze LG-Nyx for 2-3 s. img.decode() works in the background,
+// 4K picture froze NYX for 2-3 s. img.decode() works in the background,
 // and the old picture stays until the new one is ready. place(img) sizes it.
 function showWallpaper(wall, url, place) {
   var img = wall.querySelector('img');
@@ -1547,12 +1642,70 @@ function openFolder(id) {
 // spec: { title, sub, sheet, info (INFO id for the small "i"), onFocus, onClose,
 //         rows: function () -> [{label, value, chevron, check, danger, info, off, action}] }
 // off: greyed out and skipped (a feature's settings while it is switched off).
+// A short info row is a section label (In folders, Filter), shown in small caps.
+function isSection(r) { return r.info && r.label.length <= 24 && r.label.indexOf('{') < 0; }
+
+// Settings and what opens from it are pages (spec.page, and every menu
+// opened from a page): fullscreen, two columns. Settings itself: its rows on
+// the left, on the right what the focused one holds (row.preview()). Deeper:
+// the menu it came from on the left (the way back, its row lit), its own rows
+// on the right. Other menus (over the picture grids, the home screen) stay
+// panels, sheets stay centred.
 function menu(spec) {
-  var el = layer();
+  var below = stack[stack.length - 1];
+  var parent = !spec.sheet && below && below.page ? below : null;
+  var page = !spec.sheet && (spec.page || !!parent);
+  var el = layer(page ? 'pageLayer' : '');
   var panel = document.createElement('div');
-  panel.className = 'panel' + (spec.sheet ? ' sheet' : '');
+  panel.className = 'panel' + (spec.sheet ? ' sheet' : '') + (page ? ' page ' + (parent ? 'child' : 'root') : '');
+  if (page) paintBar(el);
   el.appendChild(panel);
-  var view = { el: el, focus: 0, rows: [] };
+  var view = { el: el, focus: 0, rows: [], page: page, spec: spec, parent: parent };
+
+  function titleOf(v) { return typeof v.spec.title === 'function' ? v.spec.title() : v.spec.title; }
+  // The title; on a page the way there too (Settings › Look).
+  function paintTitle() {
+    var h = panel.querySelector('h1');
+    if (!page) { h.textContent = titleOf(view); return; }
+    var crumbs = [], v = parent;
+    while (v) { crumbs.unshift(titleOf(v)); v = v.parent; }
+    h.innerHTML = crumbs.map(function (c) { return '<span class="crumb">' + esc(c) + ' ›</span> '; }).join('') + esc(titleOf(view));
+  }
+  // The other column: the menu before (its focused row lit) or a preview.
+  function paintSide() {
+    var side = page && panel.querySelector('.pside');
+    if (!side) return;
+    panel.classList.toggle('single', !parent && !view.rows.some(function (x) { return x.preview; }));
+    if (!parent) {
+      // Settings: every row's preview drawn once, stacked; a step only shows
+      // another one (drawing a new preview per step stalled the TV ~150 ms).
+      side.innerHTML = view.rows.map(function (r) {
+        return '<div class="pv">' + (r.preview ? sideRows(r.preview(), -1) : '') + '</div>';
+      }).join('');
+      showPreview();
+      side.classList.remove('cold');
+      clearTimeout(view.coldTimer);
+      view.coldTimer = setTimeout(function () { side.classList.add('cold'); }, 700);
+      return;
+    }
+    var list = parent.spec.rows().filter(function (r) { return !r.info; });
+    var sel = list.map(function (r) { return r.label; }).indexOf((parent.rows[parent.focus] || {}).label);
+    side.innerHTML = sideRows(list, sel);
+    // spec.live(box): a live picture of what the menu changes (Look).
+    if (spec.live) { side.insertAdjacentHTML('beforeend', '<div class="plive"></div>'); spec.live(side.lastChild); }
+  }
+  function showPreview() {
+    var pvs = page && !parent ? panel.querySelectorAll('.pside .pv') : [];
+    for (var i = 0; i < pvs.length; i++) pvs[i].classList.toggle('on', i === view.focus);
+  }
+  function sideRows(list, sel) {
+    return list.map(function (r, i) {
+      return '<div class="prow' + (i === sel ? ' sel' : '') + (r.info ? ' info' + (isSection(r) ? ' sect' : '') : '') + (r.off ? ' off' : '') + '">' +
+        (r.icon || '') + '<span>' + (r.info ? hintHTML(r.label) : esc(labelText(r))) + '</span>' +
+        (r.value !== undefined ? '<span class="val">' + esc(r.value) + '</span>' : '') +
+        (r.chevron ? '<span class="chev">›</span>' : '') + '</div>';
+    }).join('');
+  }
 
   // A row's shape: what decides its element and listeners. When every row
   // keeps its shape (a Left/Right step), only the texts change in place;
@@ -1570,19 +1723,24 @@ function menu(spec) {
     var els = panel.querySelectorAll('.row');
     if (els.length && els.length === view.rows.length &&
         view.rows.every(function (r, i) { return shape(r) === shape(old[i]); })) {
-      panel.querySelector('h1').textContent = typeof spec.title === 'function' ? spec.title() : spec.title;
+      paintTitle();
+      paintSide();
       view.rows.forEach(function (r, i) {
-        var lab = els[i].firstChild, v = els[i].querySelector('.val');
+        var lab = els[i].querySelector('span'), v = els[i].querySelector('.val');
         if (r.info) { var h = hintHTML(r.label); if (lab.innerHTML !== h) lab.innerHTML = h; }
         else if (lab.textContent !== labelText(r)) lab.textContent = labelText(r);
         if (v && v.textContent !== (r.value || '')) v.textContent = r.value || '';
       });
       return;
     }
-    panel.innerHTML = '<h1></h1>' + (spec.sub ? '<div class="sub"></div>' : '') + '<div class="rowsclip"><div class="rows"></div></div>';
-    panel.querySelector('h1').textContent = typeof spec.title === 'function' ? spec.title() : spec.title;
+    var clip = '<div class="rowsclip"><div class="rows"></div></div>';
+    panel.innerHTML = '<h1></h1>' + (spec.sub ? '<div class="sub"></div>' : '') +
+      (page ? '<div class="pcols">' + clip + '<div class="pside"></div></div><div class="pkeys"></div>' +
+              (cfg().clock ? '<div class="pclock">' + document.getElementById('clock').textContent + '</div>' : '') : clip);
+    paintTitle();
+    if (page) panel.querySelector('.pkeys').innerHTML = hintHTML(t(parent ? 'pageKeysChild' : 'pageKeys'));
     if (spec.sub) panel.querySelector('.sub').textContent = spec.sub;
-    if (spec.info) {
+    if (spec.info && !page) {      // (pages show their help as rows: Settings > Help, legendRows)
       view.ibtn = document.createElement('div');
       view.ibtn.className = 'ibtn';
       view.ibtn.textContent = 'i';
@@ -1591,12 +1749,19 @@ function menu(spec) {
       panel.appendChild(view.ibtn);
     }
     var list = panel.querySelector('.rows');
+    // The selection: one element behind the rows that glides to the focused
+    // one (a transform: no row repaints; its glow is drawn once).
+    view.hl = document.createElement('div');
+    view.hl.className = 'hl';
+    view.hl.style.opacity = 0;        // (a page with nothing to select shows none)
+    list.appendChild(view.hl);
     view.rows.forEach(function (r, i) {
       var row = document.createElement('div');
-      row.className = 'row' + (r.info ? ' info' : '') + (r.danger ? ' danger' : '') + (r.off ? ' off' : '');
+      row.className = 'row' + (r.info ? ' info' + (isSection(r) ? ' sect' : '') : '') + (r.danger ? ' danger' : '') + (r.off ? ' off' : '');
       var lab = document.createElement('span');
       if (r.info) lab.innerHTML = hintHTML(r.label);
       else lab.textContent = labelText(r);
+      if (r.icon) row.insertAdjacentHTML('beforeend', r.icon);
       row.appendChild(lab);
       if (r.value !== undefined || r.chevron) {
         var v = document.createElement('span');
@@ -1611,6 +1776,7 @@ function menu(spec) {
       }
       list.appendChild(row);
     });
+    if (page) paintSide();
     var f = view.focus;
     if (!view.rows[f] || view.rows[f].info || view.rows[f].off) f = selectable(Math.min(f, view.rows.length - 1), -1);
     if (f < 0) f = selectable(0, 1);
@@ -1623,6 +1789,7 @@ function menu(spec) {
     if (view.ibtn) view.ibtn.classList.toggle('focus', on);
     var row = panel.querySelectorAll('.row')[view.focus];
     if (row) row.classList.toggle('focus', !on);
+    if (view.hl) view.hl.style.opacity = on ? 0 : '';
   }
 
   function selectable(from, dir) {
@@ -1634,6 +1801,18 @@ function menu(spec) {
     return i >= 0 ? i : selectable(dir > 0 ? 0 : view.rows.length - 1, dir);
   }
 
+  function placeHl(row) {
+    var hl = view.hl;
+    if (!hl || !row) return;
+    var first = !hl.placed;
+    if (first) hl.style.transition = 'none';   // (no glide from the top when a menu opens)
+    hl.style.transform = 'translate3d(0,' + row.offsetTop + 'px,0)';
+    var h = row.offsetHeight + 'px';
+    if (hl.style.height !== h) hl.style.height = h;
+    if (first) { hl.placed = true; void hl.offsetHeight; hl.style.transition = ''; }
+    if (!view.infoFocus) hl.style.opacity = '';
+  }
+
   view.setFocus = function (i) {
     if (i < 0) return;
     if (view.infoFocus) infoFocus(false);
@@ -1641,7 +1820,9 @@ function menu(spec) {
     if (rows[view.focus]) rows[view.focus].classList.remove('focus');
     view.focus = i;
     if (rows[i]) rows[i].classList.add('focus');
+    placeHl(rows[i]);
     if (spec.onFocus) spec.onFocus(view.rows[i]);
+    showPreview();
     // Keep the focused row visible in long lists.
     // Keep the focused row centred in the clipped list area.
     var list = panel.querySelector('.rows');
@@ -1666,11 +1847,18 @@ function menu(spec) {
       else if (e.keyCode === KEY.LEFT || e.keyCode === KEY.BACK) pop();
       return;
     }
-    if (spec.info && e.keyCode === KEY.UP && selectable(view.focus - 1, -1) < 0) { infoFocus(true); return; }
+    if (view.ibtn && e.keyCode === KEY.UP && selectable(view.focus - 1, -1) < 0) { infoFocus(true); return; }
     var r = view.rows[view.focus];
     // Rows with adjust(): Left/Right change the value instead of navigating.
     if (r && r.adjust && (e.keyCode === KEY.LEFT || e.keyCode === KEY.RIGHT)) {
       r.adjust(e.keyCode === KEY.LEFT ? -1 : 1);
+      return;
+    }
+    // Nothing to select (Settings > Help): Up / Down scroll the text.
+    if (selectable(0, 1) < 0 && (e.keyCode === KEY.UP || e.keyCode === KEY.DOWN)) {
+      var list = panel.querySelector('.rows'), max = Math.max(0, list.offsetHeight - list.parentNode.clientHeight + 40);
+      view.scrollY = Math.max(0, Math.min(max, (view.scrollY || 0) + (e.keyCode === KEY.DOWN ? 240 : -240)));
+      list.style.transform = 'translateY(' + (-view.scrollY) + 'px)';
       return;
     }
     // Lists wrap around: Up on the first row goes to the last and vice versa.
@@ -1769,7 +1957,7 @@ var INFO = {
     { en: 'Turn: a quarter to the right', de: 'Drehen: eine Vierteldrehung nach rechts' },
     { en: 'The file stays whole · ✂ cuts it for good (asks first)', de: 'Die Datei bleibt ganz · ✂ schneidet sie endgültig (fragt vorher)' }
   ] },
-  settings: { title: { en: 'LG-Nyx', de: 'LG-Nyx' }, lines: [
+  settings: { title: { en: 'Home screen', de: 'Startbildschirm' }, lines: [
     { en: '{hold} on an app: organize apps; there {ok} options, {hold} move', de: '{hold} auf einer App: Apps organisieren; dort {ok} Optionen, {hold} verschieben' },
     { en: '{up} from the first row: Settings, Light …', de: '{up} aus der ersten Reihe: Einstellungen, Licht …' },
     { en: '{back} first row', de: '{back} erste Reihe' }
@@ -1946,6 +2134,15 @@ function appOptions(app, inFolder, grid, index) {
       rows.push({ label: t('removeFromHome'), action: function () {
         pop(); setOnHome(app.key, false); refreshMain(); refreshTop();
       } });
+      if (app.cutLogo) {
+        var useIcon = (cfg().logos || {})[app.key] === 'icon';
+        var flipLogo = function () {
+          var c = cfg(); c.logos = c.logos || {};
+          if (useIcon) delete c.logos[app.key]; else c.logos[app.key] = 'icon';
+          saveConfig(); refreshMain(); refreshTop();
+        };
+        rows.push({ label: t('logo'), value: '‹ ' + t(useIcon ? 'logoIcon' : 'logoSharp') + ' ›', action: flipLogo, adjust: flipLogo });
+      }
       // Uninstalling is only offered in edit mode (deliberate), and always confirmed.
       if (editMode && app.removable) rows.push({ label: t('uninstall'), danger: true, action: function () {
         confirmUninstall(app);
@@ -2125,18 +2322,40 @@ function openSettings() {
   hook('settingsOpen');
   menu({
     title: function () { return t('settingsTitle'); },
-    info: 'settings',
+    page: true,
     rows: function () {
       return [
-        { label: t('language'), value: LANG_NAMES[lang()], chevron: true, action: chooseLanguage },
-        { label: t('look'), chevron: true, action: openLook }
-      ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, action: openFeatures }] : [],
+        { label: t('language'), value: LANG_NAMES[lang()], chevron: true, icon: RI.language, action: chooseLanguage,
+          preview: function () { return Object.keys(LANG_NAMES).map(function (l) { return { label: LANG_NAMES[l], check: lang() === l }; }); } },
+        { label: t('look'), chevron: true, icon: RI.look, action: openLook, preview: lookRows }
+      ].concat(MODULES.some(function (m) { return m.title; }) ? [{ label: t('features'), chevron: true, icon: RI.features, action: openFeatures,
+        preview: function () { return featureModules().map(function (m) { return { label: local(m.title), value: moduleOn(m) ? t('on') : t('off') }; }); } }] : [],
         hook('settingsRows'), [
-        { info: true, label: t('tip') },
-        { info: true, label: 'LG-Nyx ' + VERSION }
+        { label: t('help'), chevron: true, icon: RI.help, action: openHelp,
+          preview: function () { return legendRows('settings').concat(legendRows('pictures')); } },
+        { info: true, label: 'NYX ' + VERSION }
       ]);
     }
   });
+}
+
+// A screen's help (INFO) as menu rows: its title as a section label, then
+// its lines.
+function legendRows(id) {
+  var info = INFO[id];
+  if (!info) return [];
+  return [{ info: true, label: local(info.title) }].concat(info.lines.map(function (l) { return { info: true, label: l[lang()] || l.en }; }));
+}
+
+// Settings > Help: every help there is (home screen, pictures, crop and the
+// features'), in one place instead of small "i" buttons.
+function openHelp() {
+  menu({ title: function () { return t('help'); }, rows: function () {
+    var rows = [{ info: true, label: t('tip') }];
+    ['settings'].concat(Object.keys(INFO).filter(function (id) { return id !== 'settings'; }))
+      .forEach(function (id) { rows = rows.concat(legendRows(id)); });
+    return rows;
+  } });
 }
 
 // Settings > Features: every installed module with a title, On or Off. Each
@@ -2178,7 +2397,6 @@ function openFeature(m) {
   if (m.featureOpen) m.featureOpen();
   menu({
     title: function () { return local(m.title); },
-    info: m.legend,
     rows: function () {
       var on = moduleOn(m);
       function flip() { setModule(m, !on); }
@@ -2188,7 +2406,7 @@ function openFeature(m) {
         if (!on) { r = Object.create(r); r.off = true; }
         rows.push(r);
       });
-      return rows;
+      return rows.concat(m.legend ? legendRows(m.legend) : []);
     }
   });
 }
@@ -3379,9 +3597,9 @@ function load() {
   });
 }
 
-// Inputs changing while LG-Nyx is on screen: LG adds or renames an input's
+// Inputs changing while NYX is on screen: LG adds or renames an input's
 // card (a PC on HDMI 4 becomes "PC") when a device is plugged in, and that
-// only reached the home screen the next time LG-Nyx was shown.
+// only reached the home screen the next time NYX was shown.
 // listLaunchPoints can't be subscribed to from here, the input status can:
 // a new device, name or plug state -> load again (twice: LG writes the card
 // a moment after the input changed). Every update goes to modules too
@@ -3454,9 +3672,9 @@ function bench() {
 
 function tick() {
   if (!document.hidden) rotateWallpaper();
-  var d = new Date();
-  document.getElementById('clock').textContent =
-    ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  var d = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  document.getElementById('clock').textContent = hm;
+  [].forEach.call(document.querySelectorAll('.pclock'), function (c) { c.textContent = hm; });   // (on the Settings pages)
 }
 
 mainGrid = new Grid({
@@ -3480,7 +3698,7 @@ mainGrid = new Grid({
 // The page starts under a black cover (#cover) that fades out once the first
 // screen is complete: the wallpaper loaded and every card's logo drawn. At
 // boot the TV is busy for a while, and without it the wallpaper and the cards
-// filled in one by one. Images LG-Nyx draws from (probes, not in the page)
+// filled in one by one. Images NYX draws from (probes, not in the page)
 // are counted with track(); <img> elements in the page are checked directly.
 var revealed = false, pendingImages = 0, haveApps = false;
 

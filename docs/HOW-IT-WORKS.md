@@ -1,6 +1,6 @@
 # How it works
 
-The overview: where everything lives, what runs when, and how LG-Nyx
+The overview: where everything lives, what runs when, and how NYX
 replaces LG's home screen. Each module's page explains its own internals:
 [Picture Frame](modules/picture-frame.md), [Plex](modules/plex.md),
 [Philips Hue](modules/hue.md), [Remote Buttons](modules/remote-buttons.md),
@@ -15,20 +15,20 @@ is in two places, plus `/tmp` for things that should vanish at reboot:
 
 | Path on the TV | What | From |
 |---|---|---|
-| `/media/developer/apps/usr/palm/applications/com.iso.atvhome/` | LG-Nyx (with the chosen modules bundled in `modules.js` / `modules.css`) | LG-Nyx |
+| `/media/developer/apps/usr/palm/applications/com.iso.atvhome/` | NYX (with the chosen modules bundled in `modules.js` / `modules.css`) | NYX |
 | `.../com.iso.plexlink/` | hidden Plex helper app | Plex |
 | `.../com.iso.moviescene/` | the Light app (`hue.py`, `scene.sh`) | Philips Hue |
-| `.../com.iso.appupdates/` | App-Updates app | privacy lock without LG-Nyx |
+| `.../com.iso.appupdates/` | App-Updates app | privacy lock without NYX |
 | `/var/lib/webosbrew/init.d/` | boot hooks (below) | several |
-| `/var/lib/webosbrew/atvhome/` | `config.json`, `tiles/`, `autotiles/`, `glass/` (saved Glass card logos), Plex sign-in files | LG-Nyx, Plex |
-| `/media/developer/atvhome-pictures/` | your pictures, `thumbs/` (previews), `meta.json`, `taken.json`, `prints.json` (dates, fingerprints) | LG-Nyx |
-| `/media/developer/atvhome-screens/` | screen-size copies of the pictures (made by LG-Nyx) | LG-Nyx |
+| `/var/lib/webosbrew/atvhome/` | `config.json`, `tiles/`, `autotiles/`, `glass/` (saved Glass card logos), Plex sign-in files | NYX, Plex |
+| `/media/developer/atvhome-pictures/` | your pictures, `thumbs/` (previews), `meta.json`, `taken.json`, `prints.json` (dates, fingerprints) | NYX |
+| `/media/developer/atvhome-screens/` | screen-size copies of the pictures (made by NYX) | NYX |
 | `/var/lib/webosbrew/remote-mapper/` | the key filter and your button map | Remote Buttons |
 | `/var/lib/webosbrew/hue-scene.conf`, `hue-scene.mode` | Hue pairing and button setup | Philips Hue |
 | `/var/lib/webosbrew/lg-ad-block-hosts.txt`, `store-mode.sh` | block list, store switch | privacy lock |
 | `/var/lib/webosbrew/debloat.sh`, `debloat.conf`, `debloat-stub` | service block | tracking services |
 | `/var/lib/webosbrew/app-trim.sh` | app watcher | app trimming |
-| `/var/webos-profile/override/atvhome_profile.json` | makes LG-Nyx the home app after boot | LG-Nyx |
+| `/var/webos-profile/override/atvhome_profile.json` | makes NYX the home app after boot | NYX |
 | `/var/luna/preferences/webosbrew_telnet_disabled` | Homebrew's telnet switch | telnet off |
 
 ## Boot scripts
@@ -41,7 +41,7 @@ script here returns at once and does its slow work in the background:
 
 | Script | Does | Module |
 |---|---|---|
-| `50-keep-web-apps` | stops LG restarting the web-app manager about 80 s after boot, which would close LG-Nyx (runtime drop-in for `lsm-ready.service`) | LG-Nyx |
+| `50-keep-web-apps` | stops LG restarting the web-app manager about 80 s after boot, which would close NYX (runtime drop-in for `lsm-ready.service`) | NYX |
 | `60-lg-ad-block` | adds the block list to `/etc/hosts` (instant) | privacy lock |
 | `80-debloat` | after 45 s, stops the selected LG services (`debloat.sh apply`) | tracking services |
 | `85-app-trim` | after 60 s, starts the app watcher (`app-trim.sh`) | app trimming |
@@ -53,12 +53,12 @@ script here returns at once and does its slow work in the background:
 LG's home (`com.webos.app.home`) is a Flutter release build. Its
 `flutter_assets/assets/home*.xml` files only arrange fixed parts (ad banner,
 app row, recommendations); how they look is compiled Dart in `libapp.so`. So
-LG-Nyx is a separate web app that becomes *the* home app:
+NYX is a separate web app that becomes *the* home app:
 
 1. Its `appinfo.json` declares `"appCategory": ["home"]`.
 2. The TV setting `general/defaultApps.home` points to it. surface-manager
    opens the home app with `launchDefaultApp {"category":"home"}` when Home is
-   pressed, so the Home button opens LG-Nyx.
+   pressed, so the Home button opens NYX.
 3. A profile override, `/var/webos-profile/override/atvhome_profile.json`,
    sets `idleApp` and `defaultApps.categories.home`, so the TV also shows TV
    Home after boot and after the last app closes. `systemprofile/debug/rescan`
@@ -81,8 +81,8 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
   LG's launch points (order, HDMI device names) and the installed apps.
   `cache.js` copies icons and wallpapers into the app folder, because the web
   runtime can't load files from other folders. It runs at start, whenever
-  LG-Nyx comes back on screen, and when the inputs change while it is on
-  screen (LG-Nyx subscribes to `eim/getAllInputStatus`; LG adds or renames
+  NYX comes back on screen, and when the inputs change while it is on
+  screen (NYX subscribes to `eim/getAllInputStatus`; LG adds or renames
   an input's card when a device is plugged in).
 - **Picture library**: `/media/developer/atvhome-pictures` (`library.py`), on
   the app partition (several GB free) next to the apps but outside every app
@@ -91,7 +91,7 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
   outside the app folder and follows no symlinks out of it; a hard link is the
   file itself), so every picture is stored once. Up to 0.41 the library was
   in `/var/lib/webosbrew/atvhome/wallpapers` (on `/var`, under 1 GB, shared
-  with webOS) and copied into `cache/`: twice the space. LG-Nyx moves such a
+  with webOS) and copied into `cache/`: twice the space. NYX moves such a
   library over by itself (`usb.py move`, in the background, one file at a
   time: copied, checked by SHA-256, then removed from `/var`); until then it
   reads both places.
@@ -103,7 +103,7 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
 - **Screen copies**: the TV's decoder refuses full-size pictures in the
   background (`img.decode()`), so drawing one stalls the page. Each picture
   gets a copy that fits 3840x2160 (`makeScreens` in `app.js`, one at a time
-  while LG-Nyx sits still), stored as
+  while NYX sits still), stored as
   `/media/developer/atvhome-screens/<file>.<size-mtime>.<w>x<h>.jpg` on the app
   partition (several GB free; `/var` has under 1 GB) and hard-linked into
   `cache/` by `cache.js` (the web runtime follows no symlinks out of the app
@@ -111,10 +111,10 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
   when it is big enough for the crop. A turned or cut picture has a new
   size-mtime and gets a new copy; deleted pictures' copies go.
 - **Config**: `/var/lib/webosbrew/atvhome/config.json`, written by `config.sh`
-  (base64 through exec, each save through its own temp file; LG-Nyx checks
+  (base64 through exec, each save through its own temp file; NYX checks
   for its "saved", tries once more and otherwise says so): `{language, wallpaper, clock, cards, order[],
   folders{}, hidden[], added[], modules{}, ...}` plus each module's own keys
-  (`frame`, `plex`, `avrButton`). Keys LG-Nyx doesn't know are kept, so a
+  (`frame`, `plex`, `avrButton`). Keys NYX doesn't know are kept, so a
   module's settings survive while it is off or not installed. Apps LG shows are on the home screen unless they are in
   `hidden`; apps LG hides or that have no launch point only show when they are
   in `added`.
@@ -152,12 +152,12 @@ in the read only `keepAliveApps` list, ignores `closeByAppId` and shares its
   `lib/common.sh`, by the files each module leaves). Modules on the TV but no
   longer chosen are removed (`remove_<module>`), then the chosen ones are
   installed or updated in place. `uninstall.sh` runs every removal.
-- LG-Nyx is built per TV: `stage_home` copies `apps/tv-home` without
+- NYX is built per TV: `stage_home` copies `apps/tv-home` without
   `modules/`, joins `modules/<id>/<id>.js` and `.css` of the chosen modules
   into `modules.js` / `modules.css`, and copies their other files next to
   `app.js`. `build_ipk` packs it, `install_app` installs it through
   `appInstallService/dev/install`.
-- How modules plug into LG-Nyx (hooks, writing one): `apps/tv-home/modules/README.md`.
+- How modules plug into NYX (hooks, writing one): `apps/tv-home/modules/README.md`.
 
 ## Things that are easy to get wrong
 

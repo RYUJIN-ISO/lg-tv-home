@@ -1,4 +1,4 @@
-// AV receiver button for LG-Nyx (Settings > Features > AV receiver button): a
+// AV receiver button for NYX (Settings > Features > AV receiver button): a
 // top-left button that selects HDMI eARC as the sound output, the same as
 // LG's sound output menu. When the receiver switched itself off, the TV falls
 // back to its speakers; choosing eARC again makes the TV ask the receiver

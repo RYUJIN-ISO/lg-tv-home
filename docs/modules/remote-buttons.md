@@ -8,7 +8,7 @@ keys, ...) any app or action.
 
 | | |
 |---|---|
-| Installer | **Remote buttons** (`REMOTE`), part of LG-Nyx |
+| Installer | **Remote buttons** (`REMOTE`), part of NYX |
 | Switch | Settings, **Features**, **Remote Buttons**. Off: every button does what LG made it do (stays off across reboots) |
 | On the TV | `/var/lib/webosbrew/remote-mapper/` (`remap.js`, `remote-mapper.sh`, your map in `map.json`); boot hook `init.d/86-remote-mapper` |
 | Removed by | unticking it in `install.sh` (restores LG's key handling; `map.json` stays) |
@@ -56,7 +56,7 @@ actually decides what a button does:
 6. **Other button** (learn mode): the filter publishes key presses into a
    custom configd value (`com.iso.remotemapper.learned`), because
    surface-manager may not call Homebrew's `exec`. Learn mode ends by itself
-   after 30 seconds and never swallows navigation keys; a flag left on (LG-Nyx
+   after 30 seconds and never swallows navigation keys; a flag left on (NYX
    closed while learning) is cleared by the next `apply`, i.e. at boot.
 7. **Quick settings:** every change of the chain makes surface-manager re-run
    LG's own `appLaunch.js` `init()`, which "preloads" quick settings again, and

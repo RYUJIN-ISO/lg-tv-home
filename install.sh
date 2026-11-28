@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lg-nyx installer. Run it on a Linux or macOS computer that can SSH into
+# NYX installer. Run it on a Linux or macOS computer that can SSH into
 # a rooted LG webOS TV as root (Homebrew Channel plus an SSH key, see
 # docs/PREREQUISITES.md).
 #   ./install.sh          choose the modules, answer a few questions, see a
@@ -18,13 +18,13 @@ REUSE=0
 # ------------------------------------------------------------ modules
 
 # Everything that can be chosen, in the order of the checklist. The ones
-# after LAUNCHER up to PRINTS are parts of LG-Nyx and need it.
+# after LAUNCHER up to PRINTS are parts of NYX and need it.
 MODULES="LAUNCHER FRAME PLEX LIGHT HA AVR INPUTS REMOTE PRINTS ADBLOCK DEBLOAT APP_TRIM TELNET_OFF"
 PART_OF_HOME="FRAME PLEX LIGHT HA AVR INPUTS REMOTE PRINTS"
 
 label() {
     case $1 in
-        LAUNCHER)   echo "LG-Nyx: the Apple TV style home screen (wallpapers, folders, organize apps)" ;;
+        LAUNCHER)   echo "NYX: the Apple TV style home screen (wallpapers, folders, organize apps)" ;;
         FRAME)      echo "  Picture Frame: wallpapers full screen, optionally instead of LG's screensaver" ;;
         PLEX)       echo "  Plex: Continue Watching above the apps (each person signs in on the TV)" ;;
         LIGHT)      echo "  Philips Hue: Light button (cinema scene) and rooms in Settings (needs a Hue bridge)" ;;
@@ -74,7 +74,7 @@ checklist() {
         done
         echo
         echo "  Presets: r) recommended   e) everything   p) Pi-hole user (all but the privacy lock)"
-        echo "           m) minimal (LG-Nyx only)"
+        echo "           m) minimal (NYX only)"
         read -rp "  Numbers to switch (e.g. 4 5), a preset letter, or Enter when done: " a
         [ -z "$a" ] && return
         case "$a" in
@@ -114,7 +114,7 @@ fi
 
 cat <<'EOF'
 
-  lg-nyx setup
+  NYX setup
   ----------------
   Choose the modules, answer a few questions (Enter takes the default in
   [brackets]). Nothing on the TV changes until you confirm the summary.
@@ -132,7 +132,7 @@ say "TV: $MODEL, webOS $WEBOS (tested on an LG OLED 2024 with webOS 10.3)"
 ON_TV=$(installed_modules)
 
 # Choices saved before modules existed: Picture Frame and Plex were always
-# part of LG-Nyx, the AV receiver button was a setting (keep it where it is on).
+# part of NYX, the AV receiver button was a setting (keep it where it is on).
 if [ -f "$CONF" ]; then
     : "${FRAME:=$LAUNCHER}" "${PLEX:=$LAUNCHER}"
     if [ -z "$AVR" ]; then
@@ -153,14 +153,14 @@ if [ "$LAUNCHER" != y ]; then for m in $PART_OF_HOME; do printf -v "$m" n; done;
 echo
 echo "2) Details"
 if [ "$LAUNCHER" = y ]; then
-    ask SET_HOME "Make LG-Nyx the TV's home screen (Home button, after power on)? LG's stays installed." y yn
+    ask SET_HOME "Make NYX the TV's home screen (Home button, after power on)? LG's stays installed." y yn
     ask LANGUAGE "Language, en or de (can be changed later in its Settings):" en text
 fi
 if [ "$DEBLOAT" = y ]; then
     ask KEEP_VOICE "Does anyone use voice search with the mic button? (y keeps it)" n yn
     ask KEEP_SMARTHOME "Do you use the LG ThinQ app, Google Home or Alexa with the TV? (y keeps it)" n yn
 fi
-# Without LG-Nyx, the small App-Updates app is the way to open the locked store.
+# Without NYX, the small App-Updates app is the way to open the locked store.
 APP_UPDATES=n
 [ "$ADBLOCK" = y ] && [ "$LAUNCHER" != y ] && APP_UPDATES=y
 
@@ -189,7 +189,7 @@ EOF
 # What comes off the TV: on it now, not chosen any more.
 REMOVE=""
 for m in $ON_TV; do [ "${!m}" = y ] || REMOVE="$REMOVE $m"; done
-# LG-Nyx leaving takes the frame guard with it (remove_launcher).
+# NYX leaving takes the frame guard with it (remove_launcher).
 case " $REMOVE " in *" LAUNCHER "*) REMOVE=$(echo "$REMOVE" | sed 's/ FRAME//') ;; esac
 
 echo
@@ -221,7 +221,7 @@ for m in $REMOVE; do
         APP_TRIM) remove_app_trim ;;
     esac
 done
-# The App-Updates app is only for a privacy lock without LG-Nyx.
+# The App-Updates app is only for a privacy lock without NYX.
 if [ "$APP_UPDATES" != y ] && tv "test -d $APPS_DIR/$UPDATES_APP"; then remove_app "$UPDATES_APP"; fi
 
 # ------------------------------------------------------------ install
@@ -229,7 +229,7 @@ if [ "$APP_UPDATES" != y ] && tv "test -d $APPS_DIR/$UPDATES_APP"; then remove_a
 tv "mkdir -p $WB/init.d $DATA/tiles $PICTURES"
 
 if [ "$LAUNCHER" = y ]; then
-    say "LG-Nyx"
+    say "NYX"
     mods=""
     [ "$REMOTE" = y ] && mods="$mods remote"
     [ "$PLEX" = y ]   && mods="$mods plex"
@@ -241,21 +241,21 @@ if [ "$LAUNCHER" = y ]; then
     [ "$INPUTS" = y ] && mods="$mods inputs"
     stage=$(mktemp -d)
     stage_home "$stage/tv-home" $mods
-    install_app "$stage/tv-home" "$HOME_APP" "LG-Nyx launcher"
-    # The Picture Frame over playing music: a copy of this LG-Nyx in an overlay
-    # window, so it is installed with every LG-Nyx update.
+    install_app "$stage/tv-home" "$HOME_APP" "NYX launcher"
+    # The Picture Frame over playing music: a copy of this NYX in an overlay
+    # window, so it is installed with every NYX update.
     if [ "$FRAME" = y ]; then
         stage_frame_overlay "$stage/frame-overlay" "$stage/tv-home"
         install_app "$stage/frame-overlay" "$FRAME_OVERLAY_APP" "Picture Frame overlay"
         link_frame_overlay
     fi
     rm -rf "$stage"
-    # Keeps LG from restarting the web-app manager (and LG-Nyx with it) ~80 s after boot.
+    # Keeps LG from restarting the web-app manager (and NYX with it) ~80 s after boot.
     put tv/init.d/50-keep-web-apps "$WB/init.d/50-keep-web-apps" 755
     # First install: start in the chosen language.
     tv "[ -f $DATA/config.json ] || echo '{\"language\":\"$LANGUAGE\"}' > $DATA/config.json"
     if [ "$SET_HOME" = y ]; then
-        say "making LG-Nyx the home screen"
+        say "making NYX the home screen"
         # Settings general/defaultApps.home, keeping the other categories.
         cur=$(luna luna://com.webos.settingsservice/getSystemSettings '{"category":"general","keys":["defaultApps"]}')
         apps=$(echo "$cur" | python3 -c "
@@ -278,7 +278,7 @@ fi
 
 if [ "$PLEX" = y ]; then
     say "Plex"
-    install_app apps/plex-link "$PLEX_LINK_APP" "Opens Plex at a title for LG-Nyx"
+    install_app apps/plex-link "$PLEX_LINK_APP" "Opens Plex at a title for NYX"
 fi
 
 if [ "$HA" = y ] && ! tv "grep -q '\"token\": *\"[A-Za-z0-9]' $DATA/ha.json" 2>/dev/null; then
@@ -322,14 +322,14 @@ if [ "$LIGHT" = y ]; then
     say "Philips Hue"
     install_app apps/hue-light "$LIGHT_APP" "Philips Hue"
     if ! tv "test -f $WB/hue-scene.conf"; then
-        say "Pair the Hue bridge on the TV: LG-Nyx, Settings, Hue (or run tools/hue-setup.sh)"
+        say "Pair the Hue bridge on the TV: NYX, Settings, Hue (or run tools/hue-setup.sh)"
     fi
 fi
 
 if [ "$INPUTS" = y ]; then
     say "Inputs menu"
     install_app apps/inputs-overlay "$INPUTS_APP" "Inputs menu"
-    [ "$REMOTE" = y ] && say "Put it on a button: LG-Nyx, Settings, Features, Inputs menu (AI button) or Remote Buttons"
+    [ "$REMOTE" = y ] && say "Put it on a button: NYX, Settings, Features, Inputs menu (AI button) or Remote Buttons"
 fi
 
 if [ "$REMOTE" = y ]; then

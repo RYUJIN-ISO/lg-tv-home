@@ -1,9 +1,9 @@
 #!/bin/sh
-# Keeps LG-Nyx on screen at boot. LG's lsm-ready.service restarts webapp-mgr
+# Keeps NYX on screen at boot. LG's lsm-ready.service restarts webapp-mgr
 # (plus booster and maliit-server), which kills every web app. lsm-ready.path
 # starts it again on every systemctl daemon-reload, and once the TV has set
 # /tmp/boot-done it really runs: the first `systemctl mask` of 80-debloat
-# (about 75 s after power-on) did that, so LG-Nyx went black and started
+# (about 75 s after power-on) did that, so NYX went black and started
 # again from scratch. A stock TV never reloads after boot, and LG's home is
 # Flutter anyway. A runtime drop-in (gone after a reboot, so this hook writes
 # it at every boot) keeps the other two restarts and leaves webapp-mgr running.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>LG-Nyx</title>
+<title>NYX</title>
 <style>
   :root {
     --tile-w: 320px; --tile-h: 192px; --gap-x: 44px; --row-h: 300px; /* pickers (with names); = PICK_ROW_H. Home grid and folders: set by applyGrid() in app.js */
@@ -167,6 +167,7 @@
     letter-spacing: .5px; text-shadow: 0 2px 8px rgba(0,0,0,.6); z-index: 5;
   }
   #clock.off { display: none; }
+  body:has(> .pageLayer) #clock { visibility: hidden; }   /* the Settings pages show their own (.pclock) */
   #msg {
     position: fixed; left: 0; right: 0; top: 780px; text-align: center;
     font-size: 30px; color: rgba(255,255,255,.8); display: none;
@@ -273,9 +274,15 @@
   .picker.remove .tile .badge { background: #ff453a; }
   .picker.remove .tile.picked .card { opacity: .5; }
 
+  /* Menus: slim pills with a hairline edge (inspired by the Luma launcher).
+     The selection is Nyx's own: one dark pill with a neon edge in the focus
+     bar's colour (--neon) that glides over the rows (.hl, see menu()). Only
+     it moves (a transform); its glow is drawn once. A glow on the rows
+     themselves made every step repaint: ~10 fps on the TV. Now: 60 fps at
+     rest, ~30 fps during the 0.2 s glide (17 ms frames when it jumps). */
   .panel {
     position: absolute; top: 90px; bottom: 90px; right: 90px; width: 860px;
-    background: #1e1e22; border-radius: 30px; padding: 46px 40px;
+    background: rgba(24,27,33,.94); border: 1px solid rgba(255,255,255,.08); border-radius: 30px; padding: 46px 40px;
     box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden;
   }
   .panel.sheet { top: 50%; bottom: auto; right: auto; left: 50%; width: 720px; transform: translate(-50%, -50%); }
@@ -284,25 +291,86 @@
   /* Rows scroll inside their own clipped area, never over the title. */
   .panel { display: flex; flex-direction: column; }
   .panel.sheet { display: block; }
-  .rowsclip { position: relative; flex: 1; min-height: 0; overflow: hidden; margin: 0 -12px; padding: 0 12px; }
+  .rowsclip { position: relative; flex: 1; min-height: 0; overflow: hidden; margin: -24px -30px 0; padding: 24px 30px 0; }   /* room for the glow */
   .rows { position: relative; transition: transform 300ms cubic-bezier(.2,.8,.2,1); padding-top: 6px; }
-  .row {
-    display: flex; align-items: center; height: 78px; padding: 0 26px; margin-bottom: 8px;
-    border-radius: 16px; font-size: 30px; transition: transform 150ms, background 150ms;
+  .row, .prow {
+    display: flex; align-items: center; height: 68px; padding: 0 28px; margin-bottom: 14px;
+    border-radius: 34px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.025);
+    font-size: 27px;
   }
-  .row .val { margin-left: auto; color: rgba(255,255,255,.55); font-size: 26px; padding-left: 20px; white-space: nowrap; }
-  .row .chev { margin-left: 18px; color: rgba(255,255,255,.4); }
-  .row.info { color: rgba(255,255,255,.85); font-size: 24px; height: auto; padding: 10px 26px; line-height: 1.4; }
-  .row.focus { background: #fff; color: #111; transform: scale(1.02); }
-  .row.focus .val, .row.focus .chev { color: rgba(0,0,0,.55); }
+  /* Above the rows (a layer under them made the TV re-layer every row it
+     passed) and see-through, so the row shows through it. */
+  .hl { position: absolute; left: 0; right: 0; top: 0; height: 68px; border-radius: 34px; pointer-events: none; z-index: 2;
+    border: 2px solid color-mix(in srgb, var(--neon, #fff) 85%, transparent); contain: strict; backface-visibility: hidden;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--neon, #fff) 22%, transparent);   /* soft, outside only: nothing over the text */
+    will-change: transform; transition: transform 200ms cubic-bezier(.2,.8,.2,1), opacity 150ms; }
+  .row > span:first-of-type, .prow > span:first-of-type { flex: 1; min-width: 0; }   /* the label: value and › at the right edge */
+  .row .val, .prow .val { margin-left: auto; color: rgba(255,255,255,.55); font-size: 24px; padding-left: 20px; white-space: nowrap; }
+  .row .chev, .prow .chev { margin-left: 18px; color: rgba(255,255,255,.4); }
+  .row .ri, .prow .ri { width: 30px; height: 30px; margin-right: 18px; flex: none; opacity: .75; }
+  .row.info, .prow.info { color: rgba(255,255,255,.7); font-size: 23px; height: auto; padding: 8px 28px; line-height: 1.4;
+    border-color: transparent; background: none; }
+  .row.info.sect, .prow.info.sect { text-transform: uppercase; letter-spacing: .14em; font-size: 18px; font-weight: 600;
+    color: rgba(255,255,255,.45); padding-top: 16px; }
+  .row.focus { border-color: transparent; background: rgba(255,255,255,.06); color: #fff; }
+  .row.focus .val, .row.focus .chev { color: rgba(255,255,255,.9); }
+  .row.focus .ri { opacity: 1; color: var(--neon, #fff); }
+
+  /* Settings pages: fullscreen, dark blue-grey glass over the wallpaper with a
+     glow in the focus bar's colour; two columns (see menu() in app.js). */
+  /* Opaque (cheaper than glass over the wallpaper), tinted by the wallpaper
+     (--tint, see tintFrom) with a neon glow in the corner. */
+  .pageLayer { background:
+    radial-gradient(1100px 520px at 80% -10%, color-mix(in srgb, var(--neon, #fff) 13%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tint, #2a3a50) 42%, #0b0c10), color-mix(in srgb, var(--tint, #2a3a50) 12%, #0b0c10) 55%, #0a0b0e); }
+  /* (No slide-in when a page opens: animating the fullscreen columns made
+     opening stall ~200 ms on the TV.) */
+  .panel.page { inset: 0; width: auto; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 120px 160px 70px; }
+  .panel.page h1 { font-size: 34px; font-weight: 600; margin: 0 4px 44px; color: #fff; }
+  .panel.page h1 .crumb { color: rgba(255,255,255,.45); font-weight: 400; }
+  .panel.page .sub { margin: -26px 4px 34px; max-width: 1200px; }
+  .pcols { flex: 1; min-height: 0; display: flex; gap: 64px; }   /* > 2 x 30 px: the columns' boxes must not overlap (layers) */
+  /* Both columns are the same boxes on every level (rows list or the side,
+     whichever is where), so going deeper moves and resizes nothing. */
+  .page .rowsclip, .page .pside { margin: -24px -30px 0; padding: 30px 30px 0; box-sizing: border-box; }
+  .page .rows { padding-top: 0; }
+  .page.root .rowsclip, .page.child .pside { flex: 0 0 520px; order: 0; }
+  .page.root .pside, .page.child .rowsclip { flex: 1 1 0; order: 1; max-width: 1200px; }
+  /* The hidden previews: drawn once at 0.3% (under one brightness step, not
+     visible; at 0 the TV skips drawing them and each stalled ~200 ms when
+     first shown), then fully transparent (.cold, ~0.7 s after opening): even
+     1% showed as faint ghost text on the OLED. */
+  .page.root .pside .pv { opacity: .003; }
+  .page.root .pside.cold .pv { opacity: 0; }
+  .page.root .pside .pv.on { opacity: .55; }
+  .page.root.single .rowsclip { flex: 1 1 0; max-width: 1260px; }
+  .page.root.single .pside { display: none; }
+  .pside { overflow: hidden; position: relative; }
+  .pside .pv { position: absolute; top: 30px; left: 30px; right: 30px; will-change: opacity; }   /* each its own layer: a step only switches */
+  .prow.sel { background: color-mix(in srgb, var(--neon, #fff) 14%, transparent); border-color: color-mix(in srgb, var(--neon, #fff) 55%, transparent); color: #fff; }
+  .prow.sel .ri { color: var(--neon, #fff); opacity: 1; }
+  /* Look's live preview (lookPreview): the home screen at 0.24. */
+  .plive { position: relative; width: 461px; height: 259px; margin-top: 30px; border-radius: 18px; overflow: hidden;
+    background: #000 center / cover no-repeat; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .plive .lcard { position: absolute; border-radius: 6px; background: rgba(38,40,46,.62); border: 1px solid rgba(255,255,255,.1);
+    display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .plive .lcard img { max-width: 62%; max-height: 52%; }
+  .plive .lcard.on { transform: scale(1.12); z-index: 1; }
+  .plive .lbar { position: absolute; height: 2px; border-radius: 1px; }
+  .plive .lname { position: absolute; font-size: 9px; text-align: center; color: #fff; white-space: nowrap; overflow: hidden; }
+  .plive .lclock { position: absolute; top: 9px; right: 16px; font-size: 9px; font-weight: 500; color: #fff; }
+  .prow.off { opacity: .35; }
+  .pkeys { font-size: 22px; color: rgba(255,255,255,.5); margin: 18px 4px 0; }
+  .panel.page .ibtn { top: 112px; right: 160px; }
+  .pclock { position: absolute; top: 40px; right: 64px; font-size: 26px; font-weight: 600; padding: 8px 22px;
+    border-radius: 26px; border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); }
   .row.danger { color: #ff6b6b; }
   .row.off { opacity: .35; }     /* a switched-off feature's settings */
-  .row.focus.danger { color: #c00; }
+  .row.focus.danger { color: #ff6b6b; }
 
   /* Hints: remote keys as small key caps, bright enough to read at a glance. */
   .kc { display: inline-block; padding: 1px 10px; margin: 0 3px; border-radius: 9px; border: 2px solid rgba(255,255,255,.75);
     font-size: .82em; font-weight: 700; line-height: 1.35; vertical-align: 1px; white-space: nowrap; }
-  .row.focus .kc { border-color: rgba(0,0,0,.6); }
   /* The small "i" and its legend (in a corner, doesn't take the keys). */
   .ibtn { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7);
     display: flex; align-items: center; justify-content: center; font: italic 700 28px Georgia, serif;
