@@ -3,13 +3,9 @@
 A calmer, faster home screen for rooted LG webOS TVs, plus switches for LG's tracking and bloat. Pick only the parts you
 want; everything can be undone.
 
-![NYX with Glass cards](docs/screenshot-glass.jpg)
+<img src="docs/media/home.webp" alt="Moving around the home screen" width="720">
 
 <sub>Out of the box, with the default wallpaper. Your own pictures come from your phone or a USB stick.</sub>
-
-### In motion
-
-<img src="docs/media/home.webp" alt="Moving around the home screen" width="720">
 
 More: [Settings](docs/media/settings.webp) · [Organize Apps](docs/media/organize.webp) · [Gallery](docs/media/gallery.webp) · [Crop](docs/media/crop.webp)
 <sub>(Rendered at 60 fps from NYX's own code; the TV runs at 60 fps too.)</sub>
